@@ -30,6 +30,10 @@ export async function POST(
     try {
       body = await request.json()
       console.log('✅ Body lido com sucesso:', body)
+      console.log('🔍 DEBUG - API: Verificando se actualCost está no body:', 'actualCost' in body ? 'SIM' : 'NÃO')
+      if ('actualCost' in body) {
+        console.log('🔍 DEBUG - API: Valor do actualCost no body:', body.actualCost)
+      }
     } catch (error) {
       console.error('❌ Erro ao ler body:', error)
       return NextResponse.json(
@@ -118,6 +122,23 @@ export async function POST(
     if (body.cost !== undefined) {
       updateFields.push('cost = ?')
       updateValues.push(body.cost)
+    }
+
+    if (body.actualCost !== undefined) {
+      updateFields.push('actual_cost = ?')
+      updateValues.push(body.actualCost)
+      
+      // NOVA FUNCIONALIDADE: Quando actualCost é fornecido, também atualizar o campo cost
+      // Isso garante que o custo estimado seja atualizado com o valor real do serviço
+      updateFields.push('cost = ?')
+      updateValues.push(body.actualCost)
+      
+      console.log('💰 DEBUG - API: body.actualCost recebido:', body.actualCost)
+      console.log('💰 DEBUG - API: tipo do body.actualCost:', typeof body.actualCost)
+      console.log('💰 DEBUG - API: valor adicionado aos updateValues:', body.actualCost)
+      console.log('🔄 DEBUG - API: Atualizando também o campo cost com o mesmo valor:', body.actualCost)
+    } else {
+      console.log('⚠️ DEBUG - API: body.actualCost não definido no body')
     }
 
     if (scheduledDate !== undefined) {

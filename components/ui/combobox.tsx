@@ -1,9 +1,10 @@
-'use client'
+"use client"
 
-import * as React from 'react'
-import { Check, ChevronsUpDown } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import * as React from "react"
+import { Check, ChevronsUpDown } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import {
   Command,
   CommandEmpty,
@@ -11,14 +12,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/ui/command'
+} from "@/components/ui/command"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover'
+} from "@/components/ui/popover"
 
-interface ComboboxOption {
+export interface ComboboxOption {
   value: string
   label: string
 }
@@ -26,75 +27,63 @@ interface ComboboxOption {
 interface ComboboxProps {
   options: ComboboxOption[]
   value?: string
-  onValueChange: (value: string) => void
+  onValueChange?: (value: string) => void
   placeholder?: string
   searchPlaceholder?: string
   emptyText?: string
   className?: string
   disabled?: boolean
-  allowCustomValue?: boolean
 }
 
 export function Combobox({
   options,
   value,
   onValueChange,
-  placeholder = 'Selecione uma opção...',
-  searchPlaceholder = 'Pesquisar...',
-  emptyText = 'Nenhuma opção encontrada.',
+  placeholder = "Selecione uma opção...",
+  searchPlaceholder = "Pesquisar...",
+  emptyText = "Nenhuma opção encontrada.",
   className,
   disabled = false,
-  allowCustomValue = true,
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
-  const [searchValue, setSearchValue] = React.useState('')
-  const [displayValue, setDisplayValue] = React.useState('')
+  const [searchValue, setSearchValue] = React.useState("")
 
-  // Filtrar opções baseado na pesquisa
+  // Log inicial
+  console.log(`🚀 [COMBOBOX DEFINITIVO] Iniciando busca - ${new Date().toISOString()}`)
+  console.log(`🚀 [COMBOBOX] Termo de busca: "${searchValue}"`)
+  console.log(`🚀 [COMBOBOX] Total de opções disponíveis: ${options.length}`)
+
+  // Log das opções
+  options.forEach((option, index) => {
+    console.log(`🚀 [COMBOBOX] Opção ${index + 1}: "${option.label}" (value: ${option.value})`)
+  })
+
+  // Filtrar opções
+  console.log(`🔍 [COMBOBOX FILTER] Executando filtro com termo: "${searchValue}"`)
   const filteredOptions = React.useMemo(() => {
-    if (!searchValue) return options
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(searchValue.toLowerCase())
-    )
+    if (!searchValue.trim()) {
+      console.log(`🔍 [COMBOBOX] Sem termo de busca - retornando todas as ${options.length} opções`)
+      return options
+    }
+
+    const searchTerm = searchValue.toLowerCase().trim()
+    console.log(`🔍 [COMBOBOX] Termo normalizado: "${searchTerm}"`)
+
+    const filtered = options.filter((option) => {
+      const matches = option.label.toLowerCase().includes(searchTerm)
+      console.log(`🔍 [COMBOBOX] Testando "${option.label}" -> ${matches ? '✅ ENCONTROU' : '❌ NÃO ENCONTROU'}`)
+      return matches
+    })
+
+    console.log(`🎯 [COMBOBOX] RESULTADO FINAL: ${filtered.length} opções encontradas`)
+    filtered.forEach((option, index) => {
+      console.log(`🎯 [COMBOBOX] Resultado ${index + 1}: "${option.label}"`)
+    })
+
+    return filtered
   }, [options, searchValue])
 
-
-
-  // Atualizar o valor de exibição quando o valor prop mudar
-  React.useEffect(() => {
-    if (value) {
-      const option = options.find((option) => option.value === value)
-      setDisplayValue(option ? option.label : value)
-    } else {
-      setDisplayValue('')
-    }
-  }, [value, options])
-
-  const handleSelect = (selectedValue: string) => {
-    const option = options.find((option) => option.value === selectedValue)
-    if (option) {
-      onValueChange(selectedValue)
-      setDisplayValue(option.label)
-    }
-    setOpen(false)
-    setSearchValue('')
-  }
-
-  const handleCustomValue = () => {
-    if (allowCustomValue && searchValue.trim()) {
-      onValueChange(searchValue.trim())
-      setDisplayValue(searchValue.trim())
-      setOpen(false)
-      setSearchValue('')
-    }
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && allowCustomValue && searchValue.trim()) {
-      e.preventDefault()
-      handleCustomValue()
-    }
-  }
+  const selectedOption = options.find((option) => option.value === value)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -103,70 +92,46 @@ export function Combobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn(
-            'w-full justify-between',
-            !displayValue && 'text-muted-foreground',
-            className
-          )}
+          className={cn("w-full justify-between", className)}
           disabled={disabled}
         >
-          {displayValue || placeholder}
+          {selectedOption ? selectedOption.label : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0 z-50" align="start">
+      <PopoverContent className="w-full p-0">
         <Command>
           <CommandInput
             placeholder={searchPlaceholder}
             value={searchValue}
-            onValueChange={setSearchValue}
-            onKeyDown={handleKeyDown}
+            onValueChange={(value) => {
+              console.log(`📝 [COMBOBOX] Usuário digitou: "${value}"`)
+              setSearchValue(value)
+            }}
           />
           <CommandList>
-            <CommandEmpty>
-              <div className="py-2 text-center text-sm">
-                {emptyText}
-                {allowCustomValue && searchValue.trim() && (
-                  <div className="mt-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleCustomValue}
-                      className="text-xs"
-                    >
-                      Usar &quot;{searchValue.trim()}&quot;
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </CommandEmpty>
+            <CommandEmpty>{emptyText}</CommandEmpty>
             <CommandGroup>
               {filteredOptions.map((option) => (
                 <CommandItem
                   key={option.value}
                   value={option.value}
-                  onSelect={() => handleSelect(option.value)}
+                  onSelect={(currentValue) => {
+                    console.log(`✅ [COMBOBOX] Opção selecionada: "${currentValue}"`)
+                    onValueChange?.(currentValue === value ? "" : currentValue)
+                    setOpen(false)
+                    setSearchValue("")
+                  }}
                 >
                   <Check
                     className={cn(
-                      'mr-2 h-4 w-4',
-                      value === option.value ? 'opacity-100' : 'opacity-0'
+                      "mr-2 h-4 w-4",
+                      value === option.value ? "opacity-100" : "opacity-0"
                     )}
                   />
                   {option.label}
                 </CommandItem>
               ))}
-              {allowCustomValue && searchValue.trim() && !filteredOptions.some(option => 
-                option.label.toLowerCase() === searchValue.toLowerCase()
-              ) && (
-                <CommandItem
-                  value={searchValue.trim()}
-                  onSelect={handleCustomValue}
-                >
-                  <Check className="mr-2 h-4 w-4 opacity-0" />
-                  Usar &quot;{searchValue.trim()}&quot;
-                </CommandItem>
-              )}
             </CommandGroup>
           </CommandList>
         </Command>

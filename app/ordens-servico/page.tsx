@@ -1071,6 +1071,11 @@ export default function ServiceOrdersPage() {
                           orderNumber={order.order_number}
                           equipmentName={order.equipment_name}
                           currentStatus={order.status}
+                          estimatedCost={(() => {
+                            // Priorizar cost (campo principal), depois estimated_cost, depois actual_cost
+                            const finalValue = order.cost || order.estimated_cost || order.actual_cost || 0
+                            return finalValue
+                          })()}
                           onComplete={handleCompleteService}
                         />
                         {(order.status === 'ABERTA' || order.status === 'AGENDADA') && (

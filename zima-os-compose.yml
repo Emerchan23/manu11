@@ -1,0 +1,246 @@
+# Docker Compose para Sistema de Manutenção Hospitalar - Zima OS
+# Configuração otimizada para Zima OS com todos os campos necessários
+
+services:
+  # Aplicação Principal - Sistema de Manutenção Hospitalar
+  maintenance-app:
+    image: emerchan2025/manu:latest
+    container_name: maintenance-app
+    restart: always
+    depends_on:
+      mariadb-maintenance:
+        condition: service_healthy
+    ports:
+      - "4150:4150"
+    environment:
+      # Configurações do Banco de Dados
+      - DATABASE_URL=mysql://maintenance_user:manu_db_2024!@mariadb-maintenance:3306/hospital_maintenance
+      - DB_HOST=mariadb-maintenance
+      - DB_NAME=hospital_maintenance
+      - DB_PASSWORD=manu_db_2024!
+      - DB_PORT=3306
+      - DB_USER=maintenance_user
+      
+      # Configurações de Segurança
+      - ENCRYPTION_KEY=enc_manu_2024_c1e3g5i7k9m1o3q5s7u9w1y3a5c7e9g1i3k5m7o9q1s3u5
+      - JWT_SECRET=jwt_manu_2024_b9g0d4f7h1j3k5m7n9p1q3r5s7t9u1v3w5x7y9z1a3c5e7
+      - NEXTAUTH_SECRET=manu_secret_2024_a8f9c3e1b2d4f6h8j9k1m3n5p7q9r2s4t6u8v0w2x4y6z8
+      - NEXTAUTH_URL=http://localhost:4150
+      
+      # Configurações da Aplicação
+      - NODE_ENV=production
+      - PORT=4150
+      
+      # Configurações de Upload
+      - MAX_FILE_SIZE=10485760
+      - UPLOAD_DIR=/app/public/uploads
+      - ALLOWED_FILE_TYPES=image/jpeg,image/png,image/gif,image/webp,image/svg+xml,application/pdf
+    volumes:
+      - /media/ZimaOS-HD/gestao-database/Sis Manu/uploud:/app/public/uploads
+    networks:
+      - maintenance-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4150/api/health", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    command: 
+      - sh
+      - -c
+      - |
+        echo 'Aguardando MariaDB...' && 
+        sleep 30 && 
+        echo 'Iniciando aplicação...' && 
+        npm start
+    labels:
+      # Labels para Zima OS
+      - "casaos.name=Sistema de Manutenção Hospitalar"
+      - "casaos.icon=https://cdn-icons-png.flaticon.com/512/2382/2382533.png"
+      - "casaos.title=Hospital Maintenance System"
+      - "casaos.category=Productivity"
+      - "casaos.description=Sistema completo de manutenção hospitalar com upload de logos e relatórios"
+      - "casaos.main=maintenance-app"
+      - "casaos.author=Hospital Team"
+      - "casaos.thumbnail=https://cdn-icons-png.flaticon.com/512/2382/2382533.png"
+      - "casaos.tips=Acesse via http://localhost:4150"
+      - "casaos.port_map=4150"
+      - "casaos.scheme=http"
+      - "casaos.web_ui_port=4150"
+      - "casaos.web_ui_path=/"
+
+  # Banco de Dados MariaDB
+  mariadb-maintenance:
+    image: mariadb:10.11
+    container_name: mariadb-maintenance
+    restart: always
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=manu_root_2024!
+      - MYSQL_DATABASE=hospital_maintenance
+      - MYSQL_USER=maintenance_user
+      - MYSQL_PASSWORD=manu_db_2024!
+      - MARIADB_AUTO_UPGRADE=1
+      - MARIADB_DISABLE_UPGRADE_BACKUP=1
+      - MARIADB_INNODB_BUFFER_POOL_SIZE=256M
+      - TZ=America/Sao_Paulo
+    volumes:
+      - /media/ZimaOS-HD/gestao-database/Sis Manu/mysql:/var/lib/mysql
+    networks:
+      - maintenance-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --innodb-log-file-size=64M
+      - --max-connections=100
+      - --query-cache-size=32M
+      - --query-cache-type=1
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pmanu_root_2024!"]
+      interval: 10s
+      timeout: 20s
+      retries: 10
+      start_period: 40s
+    labels:
+      - "casaos.name=MariaDB Database"
+      - "casaos.icon=https://cdn-icons-png.flaticon.com/512/5968/5968313.png"
+      - "casaos.description=Banco de dados para sistema de manutenção"
+
+  # phpMyAdmin para gerenciamento do banco
+  phpmyadmin-maintenance:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: phpmyadmin-maintenance
+    restart: always
+    depends_on:
+      mariadb-maintenance:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      - PMA_HOST=mariadb-maintenance
+      - PMA_PORT=3306
+      - PMA_USER=root
+      - PMA_PASSWORD=manu_root_2024!
+      - MYSQL_ROOT_PASSWORD=manu_root_2024!
+      - UPLOAD_LIMIT=300M
+      - PMA_ARBITRARY=0
+      - PMA_ABSOLUTE_URI=http://localhost:8080/
+      - APACHE_SERVER_NAME=phpmyadmin-maintenance
+    networks:
+      - maintenance-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+        reservations:
+          memory: 128M
+          cpus: '0.1'
+    labels:
+      - "casaos.name=phpMyAdmin"
+      - "casaos.icon=https://cdn-icons-png.flaticon.com/512/5968/5968342.png"
+      - "casaos.description=Interface web para gerenciar MariaDB"
+      - "casaos.tips=Acesse via http://localhost:8080"
+
+# Configuração de Rede
+networks:
+  maintenance-network:
+    driver: bridge
+    name: maintenance-network
+    labels:
+      - "casaos.network.name=maintenance_network"
+      - "casaos.network.description=Rede isolada para sistema de manutenção"
+
+# Metadados para Zima OS
+x-casaos:
+  # Informações principais
+  architectures:
+    - amd64
+    - arm64
+  main: maintenance-app
+  author: Hospital Team
+  category: Productivity
+  description:
+    en_us: Complete hospital maintenance system with logo upload and PDF reports
+    pt_br: Sistema completo de manutenção hospitalar com upload de logos e relatórios PDF
+  developer: Hospital Development Team
+  icon: https://cdn-icons-png.flaticon.com/512/2382/2382533.png
+  screenshot_link:
+    - https://cdn-icons-png.flaticon.com/512/2382/2382533.png
+  thumbnail: https://cdn-icons-png.flaticon.com/512/2382/2382533.png
+  title:
+    en_us: Hospital Maintenance System
+    pt_br: Sistema de Manutenção Hospitalar
+  tips:
+    en_us: Access the system via http://localhost:4150
+    pt_br: Acesse o sistema via http://localhost:4150
+  # Configurações de porta e acesso
+  port_map: "4150"
+  scheme: http
+  store_app_id: hospital-maintenance-system
+  # Configurações de interface web
+  index: /
+  hostname: ""
+  is_uncontrolled: false
+  # Informações de versão
+  tagline:
+    en_us: Professional hospital maintenance management
+    pt_br: Gestão profissional de manutenção hospitalar
+  website: https://github.com/hospital-maintenance
+  container:
+    image: emerchan2025/manu:latest
+    shell: sh
+    privileged: false
+    network_model: bridge
+    web_ui:
+      http: "4150"
+      path: /
+    health_check: http://localhost:4150/api/health
+    envs:
+      - container: NODE_ENV
+        description:
+          en_us: Node.js environment
+          pt_br: Ambiente Node.js
+        default: production
+      - container: PORT
+        description:
+          en_us: Application port
+          pt_br: Porta da aplicação
+        default: "4150"
+    ports:
+      - container: "4150"
+        description:
+          en_us: Main application port
+          pt_br: Porta principal da aplicação
+        protocol: tcp
+    volumes:
+      - container: /app/public/uploads
+        description:
+          en_us: Upload directory for logos and files
+          pt_br: Diretório de upload para logos e arquivos
+        host: /media/ZimaOS-HD/gestao-database/Sis Manu/uploud
+    devices: []
+    cap_add: []
+    command: []
+    sysctls: []
+    cpu_shares: 90
+    memory: 2147483648
+    restart: always

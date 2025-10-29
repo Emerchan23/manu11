@@ -235,6 +235,17 @@ export async function POST(request: NextRequest) {
     }
     const mappedPriority = priorityMap[priority] || 'media'
 
+    // Mapear maintenance_type_id para o campo type ENUM
+    let typeValue = null
+    if (maintenanceTypeId) {
+      // Buscar a categoria do tipo de manutenção
+      const [maintenanceTypeData] = await query('SELECT category FROM maintenance_types WHERE id = ?', [maintenanceTypeId])
+      if (maintenanceTypeData && maintenanceTypeData.category) {
+        typeValue = maintenanceTypeData.category // Já está no formato correto (PREVENTIVA, CORRETIVA, etc.)
+        console.log('🔧 [SERVICE ORDER API] Tipo de manutenção mapeado:', maintenanceTypeId, '->', typeValue)
+      }
+    }
+
     // Inserir ordem de serviço com campos corretos da tabela
     const insertQuery = `
       INSERT INTO service_orders (
@@ -255,7 +266,7 @@ export async function POST(request: NextRequest) {
       observations,
       createdBy,
       assignedTo,
-      maintenanceType,
+      typeValue,
       maintenanceTypeId
     ])
 
@@ -270,7 +281,7 @@ export async function POST(request: NextRequest) {
       observations || null,
       createdBy,
       assignedTo || null,
-      maintenanceType || null,
+      typeValue,
       maintenanceTypeId
     ])
     

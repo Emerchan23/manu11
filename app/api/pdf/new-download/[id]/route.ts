@@ -1,6 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createConnection } from '../../../../../lib/db';
 import { formatCNPJ, formatPhone } from '../../../../../lib/format-utils';
+import { formatDateBR } from '../../../../../lib/date-utils-br';
+
+// Função para formatar número do patrimônio com espaçamento correto
+function formatPatrimonyNumber(patrimonyValue: string | null | undefined): string {
+  if (!patrimonyValue) return 'PAT 0000';
+  
+  const value = patrimonyValue.toString().trim();
+  
+  // Se já contém "PAT", verificar se tem espaço após "PAT"
+  if (value.toUpperCase().startsWith('PAT')) {
+    // Se já tem espaço após PAT, retornar como está
+    if (value.match(/^PAT\s+/i)) {
+      return value;
+    }
+    // Se não tem espaço, adicionar espaço após PAT
+    return value.replace(/^PAT/i, 'PAT ');
+  }
+  
+  // Se não contém PAT, adicionar "PAT " no início
+  return `PAT ${value}`;
+}
 
 // Função para converter hex para RGB
 function hexToRgb(hex: string): [number, number, number] {
@@ -10,6 +31,27 @@ function hexToRgb(hex: string): [number, number, number] {
     parseInt(result[2], 16),
     parseInt(result[3], 16)
   ] : [0, 0, 0];
+}
+
+// Função para formatar o tipo de manutenção do ENUM do banco para exibição
+function formatMaintenanceType(typeId: any): string {
+  console.log('🔍 DEBUG formatMaintenanceType - Valor recebido:', typeId, 'Tipo:', typeof typeId);
+  
+  // Mapear IDs para nomes (baseado na lista fixa do formulário)
+  const typeMap: Record<string, string> = {
+    '1': 'Corretiva',
+    '2': 'Preventiva', 
+    '3': 'Emergência',
+    '4': 'Preditiva'
+  };
+  
+  const typeIdStr = String(typeId);
+  console.log('🔍 DEBUG formatMaintenanceType - ID como string:', typeIdStr);
+  
+  const result = typeMap[typeIdStr] || 'Preventiva';
+  console.log('🔍 DEBUG formatMaintenanceType - Resultado final:', result);
+  
+  return result;
 }
 
 // Interface para configurações PDF
@@ -173,6 +215,11 @@ export async function GET(
           e.name as equipment_name,
           e.model as equipment_model,
           e.serial_number as equipment_serial,
+          e.patrimonio_number as equipment_patrimonio_number,
+          e.patrimony as equipment_patrimony,
+          e.code as equipment_code,
+          s.name as sector_name,
+          sub.name as subsector_name,
           emp.name as company_name,
           emp.cnpj as company_cnpj,
           emp.address as company_address,
@@ -181,6 +228,8 @@ export async function GET(
           u.name as assigned_to_name
         FROM service_orders so
         LEFT JOIN equipment e ON so.equipment_id = e.id
+        LEFT JOIN sectors s ON e.sector_id = s.id
+        LEFT JOIN subsectors sub ON e.subsector_id = sub.id
         LEFT JOIN companies emp ON so.company_id = emp.id
         LEFT JOIN users u ON so.assigned_to = u.id
         WHERE so.id = ?
@@ -196,6 +245,12 @@ export async function GET(
 
       const order = rows[0] as any;
       console.log('✅ Ordem encontrada:', order.id, order.order_number);
+      console.log('💰 DEBUG - Valor do campo cost:', order.cost);
+      console.log('💰 DEBUG - Tipo do campo cost:', typeof order.cost);
+      console.log('🔧 DEBUG - Valor do campo maintenance_type:', order.maintenance_type);
+      console.log('🔧 DEBUG - Tipo do campo maintenance_type:', typeof order.maintenance_type);
+      console.log('🔧 DEBUG - Valor do campo type:', order.type);
+      console.log('🔧 DEBUG - Tipo do campo type:', typeof order.type);
 
       // Criar PDF usando jsPDF
       console.log('📄 Criando documento PDF...');
@@ -577,7 +632,7 @@ export async function GET(
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(textDarkRgb[0], textDarkRgb[1], textDarkRgb[2]);
       safeText(order.equipment_name || 'Compressor de Ar Industrial', 15, yPos);
-      safeText(order.equipment_patrimonio || 'PAT.2023-0456', 110, yPos);
+      safeText(formatPatrimonyNumber(order.equipment_patrimonio_number || order.equipment_patrimony || order.equipment_code || '7907'), 110, yPos);
       
       yPos += 10;
       
@@ -623,9 +678,10 @@ export async function GET(
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(textDarkRgb[0], textDarkRgb[1], textDarkRgb[2]);
       
-      const maintenanceType = order.type || 'Preventiva';
-      const scheduledDate = order.scheduled_date ? new Date(order.scheduled_date).toLocaleDateString('pt-BR') : '15/01/2024';
-      const estimatedCost = order.cost ? `R$ ${Number(order.cost).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ 1.850,00';
+      const maintenanceType = formatMaintenanceType(order.maintenance_type_id);
+      console.log('🎯 DEBUG - Resultado formatMaintenanceType:', maintenanceType);
+      const scheduledDate = order.scheduled_date ? formatDateBR(order.scheduled_date) : '15/01/2024';
+      const estimatedCost = order.cost ? `R$ ${Number(order.cost).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'R$ 0,00';
       
       safeText(maintenanceType, 15, yPos);
       safeText(scheduledDate, 75, yPos);

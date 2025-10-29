@@ -1,13 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Combobox } from "@/components/ui/combobox"
+import { SimpleEquipmentSelector } from "@/components/ui/simple-equipment-selector"
+import { TestSearch } from "@/components/test-search"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MainLayout } from "@/components/layout/main-layout"
 import { ArrowLeft, Calendar, Clock, AlertTriangle, FileText, BarChart3, CalendarDays, Settings, List } from "lucide-react"
@@ -192,7 +193,24 @@ export default function NovoAgendamentoPage() {
   const fetchEquipments = async () => {
     try {
       const data = await apiCall('/equipment')
-      setEquipments(data.data || data)
+      const equipmentsList = data.data || data
+      
+      console.log('🔍 [DEBUG FRONTEND] Equipamentos recebidos:', equipmentsList.length)
+      
+      // Log dos primeiros equipamentos para debug
+      if (equipmentsList.length > 0) {
+        console.log('🔍 [DEBUG FRONTEND] Primeiros 3 equipamentos processados:')
+        equipmentsList.slice(0, 3).forEach((eq, index) => {
+          const label = `${eq.name}${eq.patrimonio_number || eq.patrimony || eq.serial_number ? ` - ${eq.patrimonio_number || eq.patrimony || eq.serial_number}` : ''}`
+          console.log(`  ${index + 1}. ID: ${eq.id}, Label: "${label}"`)
+          console.log(`     patrimonio_number: "${eq.patrimonio_number}"`)
+          console.log(`     patrimony: "${eq.patrimony}"`)
+          console.log(`     serial_number: "${eq.serial_number}"`)
+          console.log('     ---')
+        })
+      }
+      
+      setEquipments(equipmentsList)
     } catch (error) {
       console.error('Erro ao buscar equipamentos:', error)
       setError('Erro ao carregar equipamentos')
@@ -563,19 +581,57 @@ export default function NovoAgendamentoPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="equipmentId">Equipamento *</Label>
-                  <Combobox
+                  <SimpleEquipmentSelector
                     value={formData.equipmentId}
                     onValueChange={(value) => setFormData({ ...formData, equipmentId: value })}
-                    options={equipments.map((equipment) => ({
-                      value: equipment.id.toString(),
-                      label: `${equipment.name}${equipment.patrimonio || equipment.serial_number ? ` - ${equipment.patrimonio || equipment.serial_number}` : ''}`
-                    }))}
                     placeholder="Selecione um equipamento"
-                    searchPlaceholder="Buscar por nome ou patrimônio..."
-                    emptyText="Nenhum equipamento encontrado"
-                    allowCustomValue={false}
-                    className="w-full"
                   />
+                  
+                  {/* Componente de teste para debug */}
+                  <div className="mt-4 p-4 bg-red-100 border-2 border-red-500 rounded-lg">
+                    <h4 className="text-lg font-bold text-red-800 mb-4">🧪 TESTE DE BUSCA - DEBUG</h4>
+                    
+                    {/* Teste direto de busca por "32" */}
+                    <div className="mb-4">
+                      <h5 className="font-bold text-red-700">Teste automático por "32":</h5>
+                      {(() => {
+                        const searchTerm = "32";
+                        const results = equipments.filter(eq => {
+                          const label = `${eq.name} - ${eq.patrimonio_number || eq.patrimony || eq.serial_number}`.toLowerCase();
+                          const match = label.includes(searchTerm.toLowerCase());
+                          
+                          console.log(`🧪 [TESTE DIRETO INLINE] "${label}" ${match ? '✅ MATCH' : '❌ NO MATCH'} para "${searchTerm}"`);
+                          
+                          return match;
+                        });
+                        
+                        console.log(`🧪 [TESTE DIRETO INLINE] RESULTADO: ${results.length} equipamentos encontrados para "${searchTerm}"`);
+                        
+                        return (
+                          <div className="text-sm">
+                            <p>Busca por "{searchTerm}": <strong>{results.length} encontrados</strong></p>
+                            {results.map(eq => (
+                              <div key={eq.id} className="ml-4 text-xs">
+                                 • {eq.name} - {eq.patrimonio_number} (ID: {eq.id})
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                    
+                    {/* Lista todos os equipamentos */}
+                    <div>
+                      <h5 className="font-bold text-red-700">Todos os equipamentos:</h5>
+                      <div className="text-sm">
+                        {equipments.map(eq => (
+                          <div key={eq.id} className="text-xs">
+                            • ID {eq.id}: {eq.name} - {eq.patrimonio_number} (patrimony: {eq.patrimony}, serial: {eq.serial_number})
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">

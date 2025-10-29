@@ -27,6 +27,42 @@ function getStatusText(status: string): string {
   return statusMap[status] || status || 'N/A'
 }
 
+// Constantes para controle de página
+const PAGE_HEIGHT = 297 // mm
+const PAGE_MARGIN_TOP = 20
+const PAGE_MARGIN_BOTTOM = 30
+const USABLE_HEIGHT = 250 // Altura útil da página (280 - margens)
+
+// Funções auxiliares para controle de quebra de página
+function checkPageBreak(doc: any, currentY: number, requiredSpace: number): number {
+  if (currentY + requiredSpace > USABLE_HEIGHT) {
+    doc.addPage()
+    return PAGE_MARGIN_TOP
+  }
+  return currentY
+}
+
+function addPageHeader(doc: any, title: string): number {
+  doc.setFontSize(14)
+  doc.setFont('helvetica', 'bold')
+  doc.text(title, 20, PAGE_MARGIN_TOP)
+  return PAGE_MARGIN_TOP + 15
+}
+
+function calculateMaintenanceRecordHeight(maintenance: any): number {
+  let height = 0
+  height += 6 // Cabeçalho OS
+  height += 6 // Descrição
+  height += 6 // Tipo e Prioridade
+  height += 6 // Status
+  if (maintenance.company_name) height += 6 // Empresa
+  if (maintenance.cost) height += 6 // Custo
+  height += 6 // Datas
+  if (maintenance.observations) height += 6 // Observações
+  height += 4 // Espaço entre registros
+  return height
+}
+
 export async function POST(request: NextRequest) {
   let connection: mysql.Connection | null = null
 
@@ -121,12 +157,28 @@ export async function POST(request: NextRequest) {
     doc.setFontSize(20)
     doc.text('Relatório de Equipamento', 20, 30)
     
+    // Calcular altura necessária para a seção de dados do equipamento
+    let equipmentSectionHeight = 50 // Título + espaçamento inicial
+    equipmentSectionHeight += 8 * 11 // 11 campos básicos
+    if (equipment.acquisition_date) equipmentSectionHeight += 8
+    if (equipment.warranty_expiry) equipmentSectionHeight += 8
+    if (equipment.maintenance_frequency_days) equipmentSectionHeight += 8
+    if (equipment.observations) equipmentSectionHeight += 8
+    equipmentSectionHeight += 20 // Espaçamento final
+    
+    // Verificar se há espaço suficiente para toda a seção de dados do equipamento
+    let yPos = 50
+    if (yPos + equipmentSectionHeight > USABLE_HEIGHT) {
+      doc.addPage()
+      yPos = PAGE_MARGIN_TOP
+    }
+    
     // Informações COMPLETAS do equipamento
     doc.setFontSize(14)
-    doc.text('Dados do Equipamento:', 20, 50)
+    doc.text('Dados do Equipamento:', 20, yPos)
+    yPos += 15
     
     doc.setFontSize(12)
-    let yPos = 65
     
     doc.text(`ID: ${equipment.id}`, 20, yPos)
     yPos += 8
@@ -172,6 +224,10 @@ export async function POST(request: NextRequest) {
     }
     yPos += 20
     
+    // Verificar se há espaço para o título da seção de manutenções
+    const maintenanceTitleHeight = 30 // Título + espaçamento
+    yPos = checkPageBreak(doc, yPos, maintenanceTitleHeight)
+    
     // Histórico COMPLETO de manutenções
     doc.setFontSize(14)
     doc.text(`Histórico Completo de Manutenções (${maintenances.length} registros):`, 20, yPos)
@@ -180,13 +236,13 @@ export async function POST(request: NextRequest) {
     doc.setFontSize(10)
     if (maintenances.length > 0) {
       maintenances.forEach((maintenance: any, index: number) => {
-        // Verificar se precisa de nova página
-        if (yPos > 240) {
+        // Calcular altura necessária para este registro completo
+        const recordHeight = calculateMaintenanceRecordHeight(maintenance)
+        
+        // Verificar se precisa de nova página ANTES de começar o registro
+        if (yPos + recordHeight > USABLE_HEIGHT) {
           doc.addPage()
-          yPos = 30
-          doc.setFontSize(14)
-          doc.text('Histórico de Manutenções (continuação):', 20, yPos)
-          yPos += 15
+          yPos = addPageHeader(doc, 'Histórico de Manutenções (continuação):')
           doc.setFontSize(10)
         }
         
@@ -241,6 +297,9 @@ export async function POST(request: NextRequest) {
         return sum + cost
       }, 0)
       
+      // Verificar se há espaço para a seção de valor total (30 pontos)
+      yPos = checkPageBreak(doc, yPos + 10, 30)
+      
       // Adicionar seção de valor total
       yPos += 10
       doc.setFont('helvetica', 'bold')
@@ -248,6 +307,9 @@ export async function POST(request: NextRequest) {
       doc.text(`VALOR TOTAL DE TODAS AS MANUTENÇÕES: R$ ${totalCost.toFixed(2)}`, 20, yPos)
       
     } else {
+      // Verificar se há espaço para a mensagem de "nenhuma manutenção" (30 pontos)
+      yPos = checkPageBreak(doc, yPos, 30)
+      
       doc.text('Nenhuma manutenção encontrada no histórico.', 20, yPos)
       yPos += 10
       doc.setFont('helvetica', 'bold')

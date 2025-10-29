@@ -11,14 +11,10 @@ RUN apk add --no-cache \
 WORKDIR /app
 
 # Copiar arquivos de dependências
-COPY package*.json ./
-COPY pnpm-lock.yaml* ./
-
-# Instalar pnpm globalmente
-RUN npm install -g pnpm@latest
+COPY package.json package-lock.json ./
 
 # Instalar dependências
-RUN pnpm install --no-frozen-lockfile
+RUN npm ci
 
 # Criar diretórios necessários
 RUN mkdir -p public/uploads public/uploads/logos logs
@@ -32,7 +28,11 @@ ENV NODE_ENV=development
 ENV PORT=4150
 # Copiar código fonte (será sobrescrito pelo volume em desenvolvimento)
 COPY . .
-CMD ["pnpm", "run", "dev"]
+
+# Build será feito no startup para evitar problemas de dependências durante o build
+# RUN npm run build
+
+CMD ["npm", "run", "dev"]
 
 # Stage para produção
 FROM base AS production
@@ -43,13 +43,13 @@ ENV PORT=4150
 COPY . .
 
 # Build da aplicação Next.js
-RUN pnpm run build
+RUN npm run build
 
 # Verificar se o build foi criado
 RUN ls -la .next/ || echo "Build não encontrado"
 
 # Limpar cache de desenvolvimento
-RUN pnpm prune --production && \
+RUN npm prune --production && \
     rm -rf .next/cache && \
     rm -rf node_modules/.cache
 
@@ -66,4 +66,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f http://localhost:4150/api/health || exit 1
 
 # Comando de inicialização
-CMD ["sh", "-c", "PORT=4150 pnpm start"]
+CMD ["sh", "-c", "PORT=4150 npm start"]

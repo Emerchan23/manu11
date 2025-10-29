@@ -19,7 +19,7 @@
 
 ### 2.1 Arquitetura Proposta
 ```
-Frontend (Next.js) ←→ Backend (Express) ←→ Database (SQLite)
+Frontend (Next.js) ←→ Backend (Express) ←→ Database (MariaDB)
        ↑                    ↑
    Cookies httpOnly    Sessões em memória
 ```

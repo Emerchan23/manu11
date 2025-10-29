@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import NotificationCenter from "@/components/NotificationCenter"
+import { isNotificationsEnabled } from "@/lib/notifications-config"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -153,8 +154,10 @@ export function Header({ onMenuClick }: HeaderProps) {
         <div className="flex items-center gap-x-4 lg:gap-x-6">
           <ThemeToggle />
           
-          {/* Centro de Notificações */}
-          <NotificationCenter compact={true} maxItems={5} />
+          {/* Centro de Notificações - Controlado por lib/notifications-config.ts */}
+          {isNotificationsEnabled() && (
+            <NotificationCenter compact={true} maxItems={5} />
+          )}
 
           <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-border" />
 

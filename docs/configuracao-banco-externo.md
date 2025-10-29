@@ -6,7 +6,7 @@
 
 ### ❌ O QUE NÃO PODE ACONTECER:
 - Banco de dados dentro de `sis manu/`
-- Arquivos `.db`, `.sqlite`, `.mdb` na pasta do projeto
+- Arquivos de banco local na pasta do projeto (usar apenas MariaDB remoto)
 - Dados do MySQL/MariaDB no diretório do sistema
 - Qualquer arquivo de banco de dados no código fonte
 

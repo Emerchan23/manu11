@@ -160,7 +160,9 @@ export interface MaintenancePlanFilters {
   search?: string
   frequency?: MaintenanceFrequency
   maintenance_type?: MaintenanceType
+  type?: string
   is_active?: boolean
+  company_id?: string
   page?: number
   limit?: number
 }
@@ -168,11 +170,14 @@ export interface MaintenancePlanFilters {
 export interface MaintenanceScheduleFilters {
   start_date?: string
   end_date?: string
+  date_from?: string
+  date_to?: string
   equipment_id?: string
   status?: ScheduleStatus
   priority?: MaintenancePriority
   assigned_to?: string
   plan_id?: string
+  company_id?: string
   page?: number
   limit?: number
 }
@@ -241,3 +246,79 @@ export const MAINTENANCE_PRIORITIES: Record<MaintenancePriority, string> = {
 export type MaintenancePlanCreate = Omit<MaintenancePlan, 'id' | 'created_at' | 'updated_at'>
 export type MaintenanceScheduleCreate = Omit<MaintenanceSchedule, 'id' | 'created_at' | 'updated_at'>
 export type MaintenanceScheduleUpdate = Partial<Omit<MaintenanceSchedule, 'id' | 'created_at'>>
+
+// Request Types for API
+export interface CreateMaintenanceScheduleRequest {
+  plan_id?: string
+  equipment_id: string
+  scheduled_date: string
+  priority: MaintenancePriority
+  assigned_to?: string
+  notes?: string
+}
+
+export interface UpdateMaintenanceScheduleRequest {
+  plan_id?: string
+  equipment_id?: string
+  scheduled_date?: string
+  priority?: MaintenancePriority
+  assigned_to?: string
+  notes?: string
+  status?: ScheduleStatus
+}
+
+export interface CompleteMaintenanceScheduleRequest {
+  completed_tasks?: MaintenanceTaskCompletion[]
+  actual_duration?: number
+  actual_cost?: number
+  completion_notes?: string
+  photos?: string[]
+}
+
+// Additional Request Types for Maintenance Plans
+export interface CreateMaintenancePlanRequest {
+  name: string
+  description?: string
+  frequency: MaintenanceFrequency
+  maintenance_type: MaintenanceType
+  estimated_duration: number
+  estimated_cost: number
+  equipment_ids: string[]
+  is_active?: boolean
+}
+
+export interface UpdateMaintenancePlanRequest {
+  name?: string
+  description?: string
+  frequency?: MaintenanceFrequency
+  maintenance_type?: MaintenanceType
+  estimated_duration?: number
+  estimated_cost?: number
+  equipment_ids?: string[]
+  is_active?: boolean
+}
+
+// Response Types with Pagination
+export interface MaintenancePlanResponse {
+  success: boolean
+  data: MaintenancePlan[]
+  pagination?: {
+    total: number
+    page: number
+    totalPages: number
+    limit: number
+  }
+  error?: string
+}
+
+export interface MaintenanceScheduleResponse {
+  success: boolean
+  data: MaintenanceSchedule[]
+  pagination?: {
+    total: number
+    page: number
+    totalPages: number
+    limit: number
+  }
+  error?: string
+}

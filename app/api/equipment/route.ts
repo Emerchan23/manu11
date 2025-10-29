@@ -45,6 +45,19 @@ export async function GET() {
     
     console.log('✅ [EQUIPMENT API] Equipamentos encontrados:', equipments.length);
     
+    // Log detalhado dos primeiros equipamentos para debug
+    if (equipments.length > 0) {
+      console.log('🔍 [DEBUG] Primeiros 3 equipamentos:');
+      equipments.slice(0, 3).forEach((eq, index) => {
+        console.log(`  ${index + 1}. ID: ${eq.id}, Nome: ${eq.name}`);
+        console.log(`     patrimonio_number: "${eq.patrimonio_number}"`);
+        console.log(`     patrimony: "${eq.patrimony}"`);
+        console.log(`     serial_number: "${eq.serial_number}"`);
+        console.log(`     code: "${eq.code}"`);
+        console.log('     ---');
+      });
+    }
+    
     return NextResponse.json({
       success: true,
       data: equipments,

@@ -4,6 +4,8 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { existsSync } from 'fs'
+import { execSync } from 'child_process'
 import next from 'next'
 import { createServer } from 'http'
 import { createPool } from './lib/database.js'
@@ -34,6 +36,18 @@ const nextApp = next({
 const handle = nextApp.getRequestHandler()
 
 const PORT = process.env.PORT || 4150
+
+// Check if build exists, if not build it
+if (!dev && !existsSync(path.join(__dirname, '.next'))) {
+  console.log('🔨 Build não encontrado, executando build...')
+  try {
+    execSync('npm run build', { stdio: 'inherit', cwd: __dirname })
+    console.log('✅ Build concluído com sucesso!')
+  } catch (error) {
+    console.error('❌ Erro durante o build:', error.message)
+    process.exit(1)
+  }
+}
 
 // Prepare Next.js and start server
 nextApp.prepare().then(async () => {

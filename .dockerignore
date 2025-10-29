@@ -95,3 +95,39 @@ backup*/
 # Temporary files
 tmp/
 temp/
+
+# Project specific files
+banco de dados/
+backup-production/
+backup_old_auth/
+uploads/
+debug-output.txt
+*.cjs
+*.pdf
+*.svg
+check-*.js
+fix-*.js
+fix-*.cjs
+create-test-user.js
+fill-form-script.js
+find-mock-data.cjs
+investigate-real-data.cjs
+quick-verify.*
+run-db-update.cjs
+upload-logo.js
+verify-*.js
+verify-*.cjs
+restart-mysql.bat
+docker-start.*
+
+# Scripts and utilities
+scripts/
+migrations/
+mariadb-config/
+
+# Development files
+.trae/
+src/
+styles/
+pages/api/pdf/
+middleware/

@@ -13,7 +13,7 @@
 
 ### ❌ O QUE É PROIBIDO
 
-- Arquivos `.db`, `.sqlite`, `.sqlite3` na pasta do projeto
+- Arquivos de banco local (não permitidos - usar apenas MariaDB remoto)
 - Pastas `database/`, `db/`, `data/` dentro de `sis manu/`
 - Arquivos `.mdb`, `.accdb` no código fonte
 - Backups de banco (`.sql.backup`, `.dump`, `.bak`) no projeto

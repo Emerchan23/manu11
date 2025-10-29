@@ -132,6 +132,17 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     console.log('  - scheduledDateISO:', scheduledDateISO)
     console.log('  - completionDateISO:', completionDateISO)
 
+    // Mapear maintenance_type_id para o campo type ENUM
+    let typeValue = null
+    if (maintenanceTypeId) {
+      // Buscar a categoria do tipo de manutenção
+      const [maintenanceType] = await query('SELECT category FROM maintenance_types WHERE id = ?', [maintenanceTypeId])
+      if (maintenanceType && maintenanceType.category) {
+        typeValue = maintenanceType.category // Já está no formato correto (PREVENTIVA, CORRETIVA, etc.)
+        console.log('🔧 Tipo de manutenção mapeado:', maintenanceTypeId, '->', typeValue)
+      }
+    }
+
     // Query de atualização completa
     const updateQuery = `
       UPDATE service_orders 
@@ -147,6 +158,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         observations = ?,
         assigned_to = ?,
         maintenance_type_id = ?,
+        type = ?,
         updated_at = NOW()
       WHERE id = ?
     `
@@ -163,6 +175,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       observations || null,
       assignedTo || null,
       maintenanceTypeId || null,
+      typeValue,
       id
     ]
 
