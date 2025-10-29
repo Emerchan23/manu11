@@ -7,6 +7,10 @@ import cacheManager from '@/lib/cache-manager.js';
 export async function GET(request: NextRequest) {
   console.log('🔄 [DASHBOARD-METRICS] Iniciando requisição...');
   
+  // Limpar cache antes de buscar dados
+  cacheManager.clear();
+  console.log('🗑️ [DASHBOARD-METRICS] Cache limpo');
+  
   // Buscar dados diretamente do banco (sem cache para debug)
   try {
     console.log('🔄 [DASHBOARD-METRICS] Buscando dados diretamente do banco...');
@@ -81,10 +85,25 @@ export async function GET(request: NextRequest) {
     `);
 
     // Get cost analysis by sector from database - usando service_orders para dados reais
-    const costAnalysisRows = await query(`
+    console.log('🔍 [DASHBOARD-METRICS] Iniciando consulta de custos...');
+    
+    // Primeiro, vamos testar uma consulta simples
+    const testQuery = 'SELECT COUNT(*) as count FROM sectors WHERE active = 1';
+    console.log('🔍 [DASHBOARD-METRICS] Teste simples:', testQuery);
+    const testResult = await query(testQuery);
+    console.log('📊 [DASHBOARD-METRICS] Resultado do teste:', testResult);
+    
+    const costAnalysisQuery = `
       SELECT 
         s.name as sector_name,
-        COALESCE(SUM(so.estimated_cost), 0) as total_estimated_cost,
+        COALESCE(
+          SUM(
+            COALESCE(so.cost, 0) + 
+            COALESCE(so.actual_cost, 0) + 
+            COALESCE(so.estimated_cost, 0)
+          ), 
+          0
+        ) as total_estimated_cost,
         COUNT(so.id) as total_service_orders,
         COUNT(DISTINCT e.id) as total_equipments
       FROM sectors s
@@ -95,7 +114,11 @@ export async function GET(request: NextRequest) {
       HAVING total_equipments > 0
       ORDER BY total_estimated_cost DESC
       LIMIT 10
-    `);
+    `;
+    
+    console.log('🔍 [DASHBOARD-METRICS] Executando consulta de custos corrigida:', costAnalysisQuery);
+    const costAnalysisRows = await query(costAnalysisQuery);
+    console.log('📊 [DASHBOARD-METRICS] Resultado da consulta de custos:', JSON.stringify(costAnalysisRows, null, 2));
 
     // Get equipment performance by company from database - usando service_orders
     const performanceRows = await query(`
