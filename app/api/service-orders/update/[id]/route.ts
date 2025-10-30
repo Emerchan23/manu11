@@ -5,18 +5,35 @@ import { query } from '@/lib/database'
 // POST - Atualizar ordem de serviço (usando POST para evitar problemas com PUT)
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const id = params.id
-    console.log('=== INICIANDO ATUALIZAÇÃO DE ORDEM DE SERVIÇO ===', id)
+    const { id } = await params;
+    console.log('=== INICIANDO ATUALIZAÇÃO DE ORDEM DE SERVIÇO ===')
+    console.log('🔍 DEBUG - API: ID recebido nos params:', id)
+    console.log('🔍 DEBUG - API: tipo do ID:', typeof id)
+    console.log('🔍 DEBUG - API: ID é string vazia?', id === '')
+    console.log('🔍 DEBUG - API: ID é undefined?', id === undefined)
+    console.log('🔍 DEBUG - API: ID é null?', id === null)
+    console.log('🔍 DEBUG - API: comprimento do ID:', id?.length)
     
     // Verificar se a ordem existe primeiro
     console.log('Verificando se ordem existe...')
+    console.log('🔍 DEBUG - API: Query de verificação: SELECT * FROM service_orders WHERE id = ?')
+    console.log('🔍 DEBUG - API: Parâmetro da query:', [id])
+    
     const existingOrder = await query('SELECT * FROM service_orders WHERE id = ?', [id])
+    console.log('🔍 DEBUG - API: Resultado da query de verificação:', existingOrder)
+    console.log('🔍 DEBUG - API: Número de registros encontrados:', existingOrder.length)
     
     if (existingOrder.length === 0) {
       console.log('❌ Ordem de serviço não encontrada:', id)
+      console.log('🔍 DEBUG - API: Tentando buscar todas as ordens para debug...')
+      
+      // Debug: listar algumas ordens existentes
+      const allOrders = await query('SELECT id, order_number, status FROM service_orders LIMIT 5')
+      console.log('🔍 DEBUG - API: Algumas ordens existentes no banco:', allOrders)
+      
       return NextResponse.json(
         { success: false, error: 'Ordem de serviço não encontrada' },
         { status: 404 }

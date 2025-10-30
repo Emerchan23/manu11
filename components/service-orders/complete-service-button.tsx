@@ -47,9 +47,9 @@ export function CompleteServiceButton({
         const order = await orderResponse.json();
         // Priorizar: cost -> estimated_cost -> actual_cost -> estimatedCost prop -> 0
         const currentValue = order.cost || order.estimated_cost || order.actual_cost || estimatedCost || 0;
-        setValue(currentValue);
+        setCurrentValue(currentValue);
       } else {
-        setValue(estimatedCost || 0);
+        setCurrentValue(estimatedCost || 0);
       }
     } catch (error) {
       console.error('Erro ao buscar detalhes da ordem:', error)

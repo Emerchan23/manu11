@@ -4,11 +4,11 @@ import bcrypt from 'bcryptjs'
 
 // Database connection configuration
 const dbConfig = {
-  host: process.env.DB_HOST || 'mariadb',
+  host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || 'root_password',
   database: process.env.DB_NAME || 'hospital_maintenance',
-  port: parseInt(process.env.DB_PORT || '3306'),
+  port: parseInt(process.env.DB_PORT || '3307'),
   charset: 'utf8mb4',
   timezone: '+00:00',
   connectTimeout: 10000,
@@ -19,12 +19,12 @@ const dbConfig = {
 // PUT - Update user by ID (including activation/deactivation)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: mysql.Connection | null = null
 
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🔄 [USERS API] Atualizando usuário ID:', id)
 
     if (!id) {
@@ -235,12 +235,12 @@ export async function PUT(
 // DELETE - Delete user by ID
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: mysql.Connection | null = null
 
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🗑️ [USERS API] Excluindo usuário ID:', id)
 
     if (!id) {

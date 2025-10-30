@@ -13,10 +13,10 @@ const dbConfig = {
 // DELETE - Excluir template de serviço por ID
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     if (!id) {
       return NextResponse.json(
@@ -72,10 +72,10 @@ export async function DELETE(
 // GET - Buscar template específico por ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     if (!id) {
       return NextResponse.json(
@@ -131,10 +131,10 @@ export async function GET(
 // PUT - Atualizar template específico por ID
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     
     // Ler o body da requisição usando método alternativo para evitar conflito
     let body;

@@ -3,10 +3,11 @@ import mysql from 'mysql2/promise'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const equipmentId = parseInt(params.id)
+    const { id } = await params
+    const equipmentId = parseInt(id)
 
     if (isNaN(equipmentId)) {
       return NextResponse.json(

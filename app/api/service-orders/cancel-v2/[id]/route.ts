@@ -4,12 +4,12 @@ import { execute } from '@/lib/database'
 // POST - Cancelar ordem de serviço (abordagem alternativa sem await request.json())
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🔍 POST request recebido para cancelar ordem de serviço')
     
-    const { id } = params
+    const { id } = await params
     
     if (!id) {
       console.log('❌ Erro de validação: ID ausente')

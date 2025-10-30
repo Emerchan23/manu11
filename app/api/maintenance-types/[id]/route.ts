@@ -12,15 +12,15 @@ const dbConfig = {
   timezone: '+00:00'
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let connection;
   try {
-    console.log('🔄 PUT /api/maintenance-types/[id] - Request received for ID:', params.id);
+    const { id } = await params;
+    console.log('🔄 PUT /api/maintenance-types/[id] - Request received for ID:', id);
     const body = await request.json();
     console.log('📊 Request body:', body);
     
     const { name, isActive } = body;
-    const id = params.id;
     
     if (!id || !name) {
       return NextResponse.json(

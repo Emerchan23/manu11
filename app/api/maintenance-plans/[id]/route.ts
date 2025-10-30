@@ -4,10 +4,10 @@ import { query } from '@/lib/database'
 // GET - Get specific maintenance plan with tasks
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     // Get maintenance plan
     const planQuery = 'SELECT * FROM maintenance_plans WHERE id = ?'
@@ -61,10 +61,10 @@ export async function GET(
 // DELETE - Delete maintenance plan
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     // Check if plan has active schedules
     const schedulesQuery = `

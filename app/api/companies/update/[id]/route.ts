@@ -14,11 +14,11 @@ const dbConfig = {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = params;
+    const { id } = await params;
     console.log('🔄 POST /api/companies/update/[id] - Atualizando empresa:', id);
 
     // Ler o body da requisição

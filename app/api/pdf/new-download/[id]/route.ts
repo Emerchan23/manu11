@@ -182,10 +182,10 @@ async function loadPDFSettings(connection: any): Promise<PDFSettings> {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     console.log('🔄 Iniciando geração de PDF para ordem:', id);
 
     if (!id) {
@@ -835,7 +835,7 @@ export async function GET(
   } catch (error) {
     console.error('💥 ERRO CRÍTICO ao gerar PDF:', error);
     console.error('Stack trace:', error.stack);
-    console.error('ID da ordem:', params.id);
+    console.error('ID da ordem:', id);
     return NextResponse.json(
       { error: 'Erro interno do servidor ao gerar PDF', details: error.message },
       { status: 500 }

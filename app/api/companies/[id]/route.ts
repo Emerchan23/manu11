@@ -12,11 +12,11 @@ const dbConfig = {
   timezone: '+00:00'
 };
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let connection: any = null;
   
   try {
-    const { id } = params;
+    const { id } = await params;
     console.log('🔍 GET /api/companies/[id] - Buscando empresa:', id);
 
     connection = await mysql.createConnection(dbConfig);
@@ -54,12 +54,12 @@ export async function GET(request: Request, { params }: { params: { id: string }
 // DELETE - Deletar empresa
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: any = null;
   
   try {
-    const { id } = params;
+    const { id } = await params;
     console.log('🗑️ DELETE /api/companies/[id] - Deletando empresa...');
     console.log('📊 ID da empresa:', id);
 
@@ -157,11 +157,11 @@ export async function DELETE(
   }
 }
 
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let connection: any = null;
   
   try {
-    const { id } = params;
+    const { id } = await params;
     console.log('🔄 PUT /api/companies/[id] - Atualizando empresa:', id);
 
     // Ler o body da requisição usando método alternativo para evitar conflito

@@ -113,12 +113,13 @@ export async function GET(request: NextRequest) {
     if (search) {
       whereConditions.push(`(
         e.name LIKE ? OR 
-        e.patrimonio LIKE ? OR 
+        e.patrimonio_number LIKE ? OR 
         ms.description LIKE ? OR
-        u.full_name LIKE ?
+        u.full_name LIKE ? OR
+        DATE_FORMAT(ms.scheduled_date, '%d/%m/%Y') LIKE ?
       )`);
       const searchTerm = `%${search}%`;
-      queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm);
+      queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
     }
 
     const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';

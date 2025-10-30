@@ -4,11 +4,12 @@ import { query } from '../../../../lib/database'
 // GET - Buscar equipamento por ID
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🔍 GET /api/equipment/[id] - Buscando equipamento...');
-    console.log('📊 ID do equipamento:', params.id);
+    const { id } = await params;
+    console.log('📊 ID do equipamento:', id);
 
     const equipment = await query(
       `SELECT e.*, 
@@ -20,7 +21,7 @@ export async function GET(
        LEFT JOIN categories c ON e.category_id = c.id
        LEFT JOIN subsectors sub ON e.subsector_id = sub.id
        WHERE e.id = ?`,
-      [params.id]
+      [id]
     );
 
     if (equipment.length === 0) {
@@ -48,14 +49,15 @@ export async function GET(
 // DELETE - Deletar equipamento
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🗑️ DELETE /api/equipment/[id] - Deletando equipamento...');
-    console.log('📊 ID do equipamento:', params.id);
+    const { id } = await params;
+    console.log('📊 ID do equipamento:', id);
 
     // Verificar se o equipamento existe
-    const existing = await query('SELECT id FROM equipment WHERE id = ?', [params.id]);
+    const existing = await query('SELECT id FROM equipment WHERE id = ?', [id]);
     if (existing.length === 0) {
       console.log('❌ Equipamento não encontrado');
       return NextResponse.json({
@@ -70,25 +72,25 @@ export async function DELETE(
     // Verificar ordens de serviço
     const serviceOrders = await query(
       'SELECT COUNT(*) as count FROM service_orders WHERE equipment_id = ?',
-      [params.id]
+      [id]
     );
     
     // Verificar agendamentos de manutenção
     const maintenanceSchedules = await query(
       'SELECT COUNT(*) as count FROM maintenance_schedules WHERE equipment_id = ?',
-      [params.id]
+      [id]
     );
     
     // Verificar alertas
     const alerts = await query(
       'SELECT COUNT(*) as count FROM alerts WHERE equipment_id = ?',
-      [params.id]
+      [id]
     );
 
     // Verificar histórico de manutenção através de service_orders
     const maintenanceHistory = await query(
       'SELECT COUNT(*) as count FROM maintenance_history mh INNER JOIN service_orders so ON mh.service_order_id = so.id WHERE so.equipment_id = ?',
-      [params.id]
+      [id]
     );
 
     const totalDependencies = 
@@ -120,7 +122,7 @@ export async function DELETE(
     console.log('✅ Nenhuma dependência encontrada, prosseguindo com a exclusão...');
 
     // Deletar o equipamento
-    await query('DELETE FROM equipment WHERE id = ?', [params.id]);
+    await query('DELETE FROM equipment WHERE id = ?', [id]);
 
     console.log('✅ Equipamento deletado com sucesso');
 
@@ -166,11 +168,12 @@ export async function DELETE(
 // PUT - Atualizar equipamento usando abordagem alternativa
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🔄 PUT /api/equipment/[id] - Iniciando atualização (ALTERNATIVA)...');
-    console.log('📊 ID do equipamento:', params.id);
+    const { id } = await params;
+    console.log('📊 ID do equipamento:', id);
 
     // Usar ReadableStream para ler o body sem causar o erro do NextRequest
     let body = {};
@@ -247,7 +250,7 @@ export async function PUT(
 
     // Verificar se o equipamento existe
     console.log('🔍 Verificando se equipamento existe...');
-    const existing = await query('SELECT id FROM equipment WHERE id = ?', [params.id]);
+    const existing = await query('SELECT id FROM equipment WHERE id = ?', [id]);
     if (existing.length === 0) {
       console.log('❌ Equipamento não encontrado');
       return NextResponse.json({
@@ -285,7 +288,7 @@ export async function PUT(
       patrimonio_number || null,
       voltage || null,
       status || 'ativo',
-      params.id
+      id
     ];
     
     console.log('📊 Query SQL:', queryStr);
@@ -301,7 +304,7 @@ export async function PUT(
     console.log('🔍 Buscando equipamento atualizado...');
     const updatedEquipment = await query(
       'SELECT * FROM equipment WHERE id = ?',
-      [params.id]
+      [id]
     );
 
     console.log('📊 Equipamento atualizado:', updatedEquipment[0]);

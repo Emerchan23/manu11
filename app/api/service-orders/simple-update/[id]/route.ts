@@ -4,14 +4,14 @@ import { query, execute } from '@/lib/database'
 // POST - Atualizar ordem de serviço (seguindo padrão da API de setores que funciona)
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('POST request recebido para ordem de serviço')
     const body = await request.json()
     console.log('Body parseado:', body)
     
-    const { id } = params
+    const { id } = await params
     const { status, observations } = body
     
     if (!id) {

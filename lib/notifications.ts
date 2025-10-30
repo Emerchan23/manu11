@@ -69,14 +69,16 @@ async function apiCall(endpoint: string, options: RequestInit = {}): Promise<any
     const response = await fetch(url, {
       ...options,
       headers,
-      credentials: 'include', // Include cookies for session-based auth
+      // Temporarily disable credentials to debug redirect loop
+      // credentials: 'include', // Include cookies for session-based auth
     })
 
     if (response.status === 401) {
       console.warn('[API] Unauthorized access - clearing session')
-      await clearUserSession()
+      // Temporarily disable session clearing to debug redirect loop
+      // await clearUserSession()
       // Authentication removed - no redirect needed
-      return
+      // return
     }
 
     if (!response.ok) {

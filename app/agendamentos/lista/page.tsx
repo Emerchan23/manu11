@@ -67,7 +67,6 @@ function AgendamentosListaPage() {
   const [selectedSchedules, setSelectedSchedules] = useState<string[]>([])
   const [showFilters, setShowFilters] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filteredSchedules, setFilteredSchedules] = useState(schedules)
   const [convertingSchedules, setConvertingSchedules] = useState<string[]>([])
   const [approvingSchedules, setApprovingSchedules] = useState<string[]>([])
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -77,6 +76,19 @@ function AgendamentosListaPage() {
 
   // Verificar se há agendamentos com técnicos atribuídos para mostrar a coluna
   const hasAssignedTechnicians = schedules.some(schedule => schedule.assigned_technician_name)
+
+  // Debounce para busca
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setFilters(prev => ({ 
+        ...prev, 
+        search: searchTerm.trim() || undefined,
+        page: 1 // Reset to first page when searching
+      }))
+    }, 500) // 500ms delay
+
+    return () => clearTimeout(timeoutId)
+  }, [searchTerm])
 
   useEffect(() => {
     fetchSchedules(filters)
@@ -125,32 +137,7 @@ function AgendamentosListaPage() {
     }
   }, [schedules, scheduleRecurrenceInfo, fetchRecurrenceInfo])
 
-  // Função para filtrar agendamentos baseado no termo de busca
-  useEffect(() => {
-    if (!searchTerm.trim()) {
-      setFilteredSchedules(schedules)
-    } else {
-      const filtered = schedules.filter(schedule => {
-        const searchLower = searchTerm.toLowerCase()
-        
-        // Buscar por nome do equipamento
-        const equipmentMatch = schedule.equipment_name?.toLowerCase().includes(searchLower)
-        
-        // Buscar por número do patrimônio
-        const patrimonioMatch = schedule.equipment_patrimonio_number?.toLowerCase().includes(searchLower)
-        
-        // Buscar por nome da empresa prestadora (se existir)
-        const companyMatch = schedule.company_name?.toLowerCase().includes(searchLower)
-        
-        // Buscar por data do agendamento (formato brasileiro)
-        const dateMatch = schedule.scheduled_date && 
-          schedule.scheduled_date.includes && schedule.scheduled_date.includes(searchTerm)
-        
-        return equipmentMatch || patrimonioMatch || companyMatch || dateMatch
-      })
-      setFilteredSchedules(filtered)
-    }
-  }, [schedules, searchTerm])
+
 
   const handleFilterChange = (key: keyof MaintenanceScheduleFilters, value: any) => {
     setFilters(prev => ({
@@ -522,18 +509,7 @@ function AgendamentosListaPage() {
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Lista de Agendamentos</h1>
             <p className="text-gray-600 mt-1">
-              {searchTerm ? (
-                <>
-                  {filteredSchedules.length} de {totalCount} agendamento{filteredSchedules.length !== 1 ? 's' : ''} encontrado{filteredSchedules.length !== 1 ? 's' : ''}
-                  {filteredSchedules.length !== totalCount && (
-                    <span className="text-blue-600 ml-1">(filtrado por busca)</span>
-                  )}
-                </>
-              ) : (
-                <>
-                  {totalCount} agendamento{totalCount !== 1 ? 's' : ''} encontrado{totalCount !== 1 ? 's' : ''}
-                </>
-              )}
+              {totalCount} agendamento{totalCount !== 1 ? 's' : ''} encontrado{totalCount !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
@@ -608,7 +584,7 @@ function AgendamentosListaPage() {
           {searchTerm && (
             <p className="text-sm text-gray-500 mt-2">
               Buscando por: <span className="font-medium">&quot;{searchTerm}&quot;</span>
-              {filteredSchedules.length === 0 && " - Nenhum resultado encontrado"}
+              {schedules.length === 0 && " - Nenhum resultado encontrado"}
             </p>
           )}
         </CardContent>
@@ -725,7 +701,7 @@ function AgendamentosListaPage() {
             </div>
           )}
 
-          {filteredSchedules.length === 0 && !loading ? (
+          {schedules.length === 0 && !loading ? (
             <div className="p-12 text-center">
               <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -760,7 +736,7 @@ function AgendamentosListaPage() {
                   <div className="col-span-1">
                     <input
                       type="checkbox"
-                      checked={selectedSchedules.length === filteredSchedules.length && filteredSchedules.length > 0}
+                      checked={selectedSchedules.length === schedules.length && schedules.length > 0}
                       onChange={handleSelectAll}
                       className="rounded border-gray-300"
                     />
@@ -777,7 +753,7 @@ function AgendamentosListaPage() {
 
               {/* Table Body */}
               <div className="divide-y">
-                {filteredSchedules.map((schedule, index) => (
+                {schedules.map((schedule, index) => (
                   <div key={schedule.id} className="px-6 py-4 hover:bg-gray-50">
                     <div className={`grid gap-4 items-center ${hasAssignedTechnicians ? 'grid-cols-13' : 'grid-cols-12'}`}>
                       <div className="col-span-1">

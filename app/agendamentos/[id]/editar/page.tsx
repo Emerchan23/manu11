@@ -8,6 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SimpleUserSelector } from '@/components/ui/simple-user-selector'
+import { SimpleEquipmentSelector } from '@/components/ui/simple-equipment-selector'
+import { SimpleCompanySelector } from '@/components/ui/simple-company-selector'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MainLayout } from '@/components/layout/main-layout'
@@ -454,42 +457,21 @@ export default function EditarAgendamento() {
                 {/* Equipamento */}
                 <div className="space-y-2">
                   <Label htmlFor="equipment_id">Equipamento *</Label>
-                  <Select
+                  <SimpleEquipmentSelector
                     value={formData.equipment_id}
                     onValueChange={(value) => handleInputChange('equipment_id', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o equipamento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {equipment.map((item) => (
-                        <SelectItem key={item.id} value={item.id.toString()}>
-                          {item.name} - {item.model} ({item.patrimonio})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder="Selecione o equipamento"
+                  />
                 </div>
 
                 {/* Empresa Prestadora */}
                 <div className="space-y-2">
                   <Label htmlFor="company_id">Empresa Prestadora</Label>
-                  <Select
+                  <SimpleCompanySelector
                     value={formData.company_id}
-                    onValueChange={(value) => handleInputChange('company_id', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma empresa prestadora" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhuma empresa</SelectItem>
-                      {companies.map((company) => (
-                        <SelectItem key={company.id} value={company.id.toString()}>
-                          {company.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onValueChange={(value) => handleInputChange('company_id', value || "none")}
+                    placeholder="Selecione uma empresa prestadora"
+                  />
                 </div>
 
                 {/* Tipo de Manutenção */}
@@ -630,22 +612,11 @@ export default function EditarAgendamento() {
                 {/* Responsável */}
                 <div className="space-y-2">
                   <Label htmlFor="assigned_user_id">Responsável (opcional)</Label>
-                  <Select
+                  <SimpleUserSelector
                     value={formData.assigned_user_id}
-                    onValueChange={(value) => handleInputChange('assigned_user_id', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione um responsável" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum responsável</SelectItem>
-                      {users.map((user) => (
-                        <SelectItem key={user.id} value={user.id.toString()}>
-                          {user.name} ({user.username})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onValueChange={(value) => handleInputChange('assigned_user_id', value || "none")}
+                    placeholder="Selecione um responsável"
+                  />
                 </div>
 
                 {/* Custo Estimado */}

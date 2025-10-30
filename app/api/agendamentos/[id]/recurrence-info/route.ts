@@ -3,10 +3,10 @@ import { query } from '@/lib/database'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const id = params.id
+    const { id } = await params;
     console.log(`🔍 [RECURRENCE-INFO] Verificando recorrências para agendamento ID: ${id}`)
 
     // Verificar se o agendamento existe

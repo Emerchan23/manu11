@@ -14,11 +14,11 @@ const dbConfig = {
 // GET - Buscar agendamento específico
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🔄 API /api/agendamentos/[id] - Buscando agendamento:', id);
 
     connection = await mysql.createConnection(dbConfig);
@@ -77,9 +77,9 @@ export async function GET(
 // PUT - Atualizar agendamento
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const { id } = params
+  const { id } = await params
   console.log('🚀 PUT /api/agendamentos/[id] - Iniciando atualização');
   console.log('📋 ID do agendamento:', id);
   
@@ -358,11 +358,11 @@ export async function PUT(
 // DELETE - Deletar agendamento
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🔄 API /api/agendamentos/[id] - Deletando agendamento:', id);
 
     connection = await mysql.createConnection(dbConfig);

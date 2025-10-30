@@ -41,13 +41,14 @@ function getStatusText(status: string): string {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: mysql.Connection | null = null
 
   try {
-    console.log('🔍 Iniciando geração de PDF da empresa, ID:', params.id)
-    const companyId = parseInt(params.id)
+    const { id } = await params;
+    console.log('🔍 Iniciando geração de PDF da empresa, ID:', id)
+    const companyId = parseInt(id)
     
     if (isNaN(companyId)) {
       return NextResponse.json({ error: 'ID da empresa inválido' }, { status: 400 })

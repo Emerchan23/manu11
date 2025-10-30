@@ -67,6 +67,8 @@ export const useEquipments = () => {
     setLoading(true);
     setError(null);
     try {
+      console.log('🔄 [useEquipments] Enviando dados para criar equipamento:', equipmentData);
+      
       const response = await fetch('/api/equipment', {
         method: 'POST',
         headers: {
@@ -75,7 +77,32 @@ export const useEquipments = () => {
         body: JSON.stringify(equipmentData),
       });
       
-      const data = await response.json();
+      console.log('📡 [useEquipments] Response status:', response.status);
+      console.log('📡 [useEquipments] Response headers:', response.headers);
+      
+      // Verificar se a resposta é OK
+      if (!response.ok) {
+        console.error('❌ [useEquipments] Response não OK:', response.status, response.statusText);
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      // Verificar se há conteúdo na resposta
+      const responseText = await response.text();
+      console.log('📄 [useEquipments] Response text:', responseText);
+      
+      if (!responseText) {
+        throw new Error('Resposta vazia do servidor');
+      }
+      
+      // Tentar fazer parse do JSON
+      let data;
+      try {
+        data = JSON.parse(responseText);
+        console.log('📊 [useEquipments] Dados parseados:', data);
+      } catch (parseError) {
+        console.error('❌ [useEquipments] Erro ao fazer parse do JSON:', parseError);
+        throw new Error('Resposta inválida do servidor');
+      }
       
       if (data.success) {
         toast.success('Equipamento criado com sucesso!');
@@ -87,9 +114,20 @@ export const useEquipments = () => {
         return false;
       }
     } catch (err) {
-      setError('Erro de conexão');
-      toast.error('Erro ao criar equipamento');
-      console.error('Erro ao criar equipamento:', err);
+      console.error('❌ [useEquipments] Erro ao criar equipamento:', err);
+      
+      // Tratamento específico para diferentes tipos de erro
+      if (err.message.includes('Unexpected end of JSON input')) {
+        setError('Erro de comunicação com o servidor (resposta vazia)');
+        toast.error('Erro de comunicação com o servidor');
+      } else if (err.message.includes('HTTP error')) {
+        setError('Erro HTTP: ' + err.message);
+        toast.error('Erro de comunicação com o servidor');
+      } else {
+        setError('Erro de conexão');
+        toast.error('Erro ao criar equipamento');
+      }
+      
       return false;
     } finally {
       setLoading(false);

@@ -1,8 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -17,38 +14,12 @@ const nextConfig = {
     return []
   },
 
-  experimental: {
-    serverComponentsExternalPackages: ['mysql2'],
-  },
-  // Configurações para resolver problemas de timeout em requisições PUT
-  serverRuntimeConfig: {
-    // Aumentar timeout para requisições do servidor
-    requestTimeout: 30000, // 30 segundos
-  },
-  // Configurações para o cliente
-  publicRuntimeConfig: {
-    // Configurações públicas se necessário
-  },
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      // Exclude Node.js modules from client bundle
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-        crypto: false,
-        stream: false,
-        url: false,
-        zlib: false,
-        http: false,
-        https: false,
-        assert: false,
-        os: false,
-        path: false,
-      }
-    }
-    return config
+  // Migrado de experimental.serverComponentsExternalPackages para serverExternalPackages
+  serverExternalPackages: ['mysql2'],
+  
+  // Configuração do Turbopack para Next.js 16
+  turbopack: {
+    // Configuração vazia para silenciar o warning
   },
 }
 

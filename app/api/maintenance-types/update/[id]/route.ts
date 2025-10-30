@@ -12,13 +12,14 @@ const dbConfig = {
 // PUT /api/maintenance-types/update/[id] - Atualizar tipo de manutenção (rota alternativa)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: mysql.Connection | null = null;
   
   try {
+    const { id } = await params;
     console.log('🔄 [MAINTENANCE-TYPES UPDATE] Iniciando atualização via rota alternativa');
-    console.log('📋 ID recebido:', params.id);
+    console.log('📋 ID recebido:', id);
     
     // Parse do body da requisição
     const body = await request.json();
@@ -43,7 +44,7 @@ export async function PUT(
     console.log('🔍 Verificando se o tipo existe...');
     const [existingRows] = await connection.execute(
       'SELECT id FROM maintenance_types WHERE id = ?',
-      [params.id]
+      [id]
     );
     
     if (!Array.isArray(existingRows) || existingRows.length === 0) {
@@ -60,7 +61,7 @@ export async function PUT(
       `UPDATE maintenance_types 
        SET name = ?, isActive = ?, updated_at = NOW() 
        WHERE id = ?`,
-      [name, isActive ? 1 : 0, params.id]
+      [name, isActive ? 1 : 0, id]
     );
     
     console.log('✅ Atualização executada:', updateResult);
@@ -69,7 +70,7 @@ export async function PUT(
     console.log('🔍 Buscando registro atualizado...');
     const [updatedRows] = await connection.execute(
       'SELECT id, name, isActive, created_at as createdAt, updated_at as updatedAt FROM maintenance_types WHERE id = ?',
-      [params.id]
+      [id]
     );
     
     if (!Array.isArray(updatedRows) || updatedRows.length === 0) {

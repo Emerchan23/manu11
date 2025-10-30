@@ -16,10 +16,12 @@ export async function GET(request: NextRequest) {
     const maintenanceType = searchParams.get('maintenanceType')
     const equipmentId = searchParams.get('equipmentId')
     const companyId = searchParams.get('companyId')
+    const sectorId = searchParams.get('sector_id')
+    const subsectorId = searchParams.get('subsector_id')
     const search = searchParams.get('search')
 
     console.log('🔍 [SERVICE-ORDERS API] Parâmetros recebidos:', {
-      page, limit, status, priority, maintenanceType, equipmentId, companyId, search
+      page, limit, status, priority, maintenanceType, equipmentId, companyId, sectorId, subsectorId, search
     });
 
     const offset = (page - 1) * limit
@@ -53,10 +55,32 @@ export async function GET(request: NextRequest) {
       queryParams.push(companyId)
     }
 
+    if (sectorId) {
+      whereConditions.push('e.sector_id = ?')
+      queryParams.push(sectorId)
+    }
+
+    if (subsectorId) {
+      whereConditions.push('e.subsector_id = ?')
+      queryParams.push(subsectorId)
+    }
+
     if (search) {
-      whereConditions.push('(so.order_number LIKE ? OR so.description LIKE ? OR e.name LIKE ? OR c.name LIKE ?)')
-      const searchTerm = `%${search}%`
-      queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm)
+      // Verifica se o termo de busca contém apenas números
+      const isNumericOnly = /^\d+$/.test(search.trim())
+      
+      if (isNumericOnly) {
+        // Para números apenas, busca tanto pelo número quanto por PAT+número
+        whereConditions.push('(so.order_number LIKE ? OR so.description LIKE ? OR e.name LIKE ? OR e.patrimonio_number LIKE ? OR e.patrimonio_number LIKE ? OR c.name LIKE ?)')
+        const searchTerm = `%${search}%`
+        const patSearchTerm = `%PAT${search}%`
+        queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm, patSearchTerm, searchTerm)
+      } else {
+        // Para termos com letras, busca normal
+        whereConditions.push('(so.order_number LIKE ? OR so.description LIKE ? OR e.name LIKE ? OR e.patrimonio_number LIKE ? OR c.name LIKE ?)')
+        const searchTerm = `%${search}%`
+        queryParams.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm)
+      }
     }
 
     const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : ''

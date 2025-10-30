@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import mysql from 'mysql2/promise'
 
 const dbConfig = {
-  host: process.env.DB_HOST || 'mariadb',
+  host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || 'root_password',
   database: process.env.DB_NAME || 'hospital_maintenance',
-  port: parseInt(process.env.DB_PORT || '3306'),
+  port: parseInt(process.env.DB_PORT || '3307'),
   charset: 'utf8mb4',
   timezone: '+00:00',
   connectTimeout: 10000,
@@ -14,9 +14,9 @@ const dbConfig = {
   timeout: 10000,
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params
+    const { id } = await params
     const { name, isElectrical, description } = await request.json()
     
     if (!name) {
@@ -61,9 +61,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = params
+    const { id } = await params
     
     const connection = await mysql.createConnection(dbConfig)
     

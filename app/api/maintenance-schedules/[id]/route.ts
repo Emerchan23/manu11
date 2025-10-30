@@ -14,11 +14,11 @@ const dbConfig = {
 // GET - Get specific maintenance schedule with details
 export async function GET(
   request: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = context.params
+    const { id } = await context.params
     console.log('🔄 API /api/maintenance-schedules/[id] - Buscando agendamento:', id);
 
     // Conectar ao MariaDB
@@ -78,11 +78,11 @@ export async function GET(
 // PUT - Update maintenance schedule (using request body)
 export async function PUT(
   request: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = context.params
+    const { id } = await context.params
     console.log('🔄 API /api/maintenance-schedules/[id] - Atualizando agendamento:', id);
     
     // Ler o body da requisição
@@ -332,11 +332,11 @@ export async function PUT(
 // DELETE - Delete maintenance schedule
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection;
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🔄 API /api/maintenance-schedules/[id] - Deletando agendamento:', id);
 
     // Conectar ao MariaDB

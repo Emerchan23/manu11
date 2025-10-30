@@ -8,13 +8,14 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SimpleEquipmentSelector } from "@/components/ui/simple-equipment-selector"
-import { TestSearch } from "@/components/test-search"
+import { SimpleUserSelector } from "@/components/ui/simple-user-selector"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MainLayout } from "@/components/layout/main-layout"
 import { ArrowLeft, Calendar, Clock, AlertTriangle, FileText, BarChart3, CalendarDays, Settings, List } from "lucide-react"
 import { toast } from "sonner"
 import { PrioritySelect } from "@/components/ui/priority-select"
 import { DateInput } from "@/components/ui/date-input"
+import { ComboboxFixed as Combobox } from "@/components/ui/combobox-fixed"
 import { apiCall } from "@/lib/api"
 
 import type { Equipment } from "@/types/equipment"
@@ -194,21 +195,6 @@ export default function NovoAgendamentoPage() {
     try {
       const data = await apiCall('/equipment')
       const equipmentsList = data.data || data
-      
-      console.log('🔍 [DEBUG FRONTEND] Equipamentos recebidos:', equipmentsList.length)
-      
-      // Log dos primeiros equipamentos para debug
-      if (equipmentsList.length > 0) {
-        console.log('🔍 [DEBUG FRONTEND] Primeiros 3 equipamentos processados:')
-        equipmentsList.slice(0, 3).forEach((eq, index) => {
-          const label = `${eq.name}${eq.patrimonio_number || eq.patrimony || eq.serial_number ? ` - ${eq.patrimonio_number || eq.patrimony || eq.serial_number}` : ''}`
-          console.log(`  ${index + 1}. ID: ${eq.id}, Label: "${label}"`)
-          console.log(`     patrimonio_number: "${eq.patrimonio_number}"`)
-          console.log(`     patrimony: "${eq.patrimony}"`)
-          console.log(`     serial_number: "${eq.serial_number}"`)
-          console.log('     ---')
-        })
-      }
       
       setEquipments(equipmentsList)
     } catch (error) {
@@ -586,52 +572,6 @@ export default function NovoAgendamentoPage() {
                     onValueChange={(value) => setFormData({ ...formData, equipmentId: value })}
                     placeholder="Selecione um equipamento"
                   />
-                  
-                  {/* Componente de teste para debug */}
-                  <div className="mt-4 p-4 bg-red-100 border-2 border-red-500 rounded-lg">
-                    <h4 className="text-lg font-bold text-red-800 mb-4">🧪 TESTE DE BUSCA - DEBUG</h4>
-                    
-                    {/* Teste direto de busca por "32" */}
-                    <div className="mb-4">
-                      <h5 className="font-bold text-red-700">Teste automático por "32":</h5>
-                      {(() => {
-                        const searchTerm = "32";
-                        const results = equipments.filter(eq => {
-                          const label = `${eq.name} - ${eq.patrimonio_number || eq.patrimony || eq.serial_number}`.toLowerCase();
-                          const match = label.includes(searchTerm.toLowerCase());
-                          
-                          console.log(`🧪 [TESTE DIRETO INLINE] "${label}" ${match ? '✅ MATCH' : '❌ NO MATCH'} para "${searchTerm}"`);
-                          
-                          return match;
-                        });
-                        
-                        console.log(`🧪 [TESTE DIRETO INLINE] RESULTADO: ${results.length} equipamentos encontrados para "${searchTerm}"`);
-                        
-                        return (
-                          <div className="text-sm">
-                            <p>Busca por "{searchTerm}": <strong>{results.length} encontrados</strong></p>
-                            {results.map(eq => (
-                              <div key={eq.id} className="ml-4 text-xs">
-                                 • {eq.name} - {eq.patrimonio_number} (ID: {eq.id})
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                    
-                    {/* Lista todos os equipamentos */}
-                    <div>
-                      <h5 className="font-bold text-red-700">Todos os equipamentos:</h5>
-                      <div className="text-sm">
-                        {equipments.map(eq => (
-                          <div key={eq.id} className="text-xs">
-                            • ID {eq.id}: {eq.name} - {eq.patrimonio_number} (patrimony: {eq.patrimony}, serial: {eq.serial_number})
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -885,22 +825,11 @@ export default function NovoAgendamentoPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="assignedTo">Responsável (opcional)</Label>
-                  <Select
+                  <SimpleUserSelector
                     value={formData.assignedTo}
-                    onValueChange={(value) => setFormData({ ...formData, assignedTo: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Nenhum responsável" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum responsável</SelectItem>
-                      {users.map((user) => (
-                        <SelectItem key={user.id} value={user.id.toString()}>
-                          {user.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onValueChange={(value) => setFormData({ ...formData, assignedTo: value || "none" })}
+                    placeholder="Nenhum responsável"
+                  />
                 </div>
               </div>
 

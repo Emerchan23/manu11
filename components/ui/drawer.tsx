@@ -114,10 +114,13 @@ function DrawerDescription({
 }: React.ComponentProps<typeof DrawerPrimitive.Description>) {
   return (
     <DrawerPrimitive.Description
+      asChild
       data-slot="drawer-description"
       className={cn('text-muted-foreground text-sm', className)}
       {...props}
-    />
+    >
+      <div {...props} />
+    </DrawerPrimitive.Description>
   )
 }
 

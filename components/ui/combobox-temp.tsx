@@ -135,3 +135,7 @@ export function ComboboxTemp({
             </CommandGroup>
           </CommandList>
         </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}

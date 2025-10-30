@@ -4,10 +4,10 @@ import { query, execute } from '@/lib/database'
 // POST - Cancelar ordem de serviço (usando POST para evitar problemas com PUT)
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     console.log('🔄 API /api/service-orders/cancel/[id] - Cancelando ordem:', id)
     
     // Verificar se a ordem existe primeiro

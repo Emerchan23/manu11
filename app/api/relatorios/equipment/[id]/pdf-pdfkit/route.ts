@@ -28,12 +28,13 @@ function getStatusText(status: string): string {
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   let connection: mysql.Connection | null = null
 
   try {
-    const equipmentId = parseInt(params.id)
+    const { id } = await params;
+    const equipmentId = parseInt(id)
     
     if (isNaN(equipmentId)) {
       return NextResponse.json({ error: 'ID do equipamento invalido' }, { status: 400 })
@@ -257,7 +258,7 @@ export async function POST(
     return NextResponse.json({ 
       error: 'Erro ao gerar relatorio PDF',
       details: error instanceof Error ? error.message : 'Erro desconhecido',
-      equipmentId: parseInt(params.id)
+      equipmentId: equipmentId
     }, { status: 500 })
 
   } finally {

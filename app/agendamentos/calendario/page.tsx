@@ -6,6 +6,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MainLayout } from '@/components/layout/main-layout'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Calendar } from "@/components/ui/calendar"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { 
   Calendar as CalendarIcon, 
   ChevronLeft, 
@@ -17,10 +33,13 @@ import {
   Clock,
   Wrench,
   User,
-  AlertTriangle
+  AlertTriangle,
+  X
 } from 'lucide-react'
 import Link from 'next/link'
 import { apiCall } from '@/lib/api'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 interface CalendarEvent {
   id: string
@@ -34,12 +53,96 @@ interface CalendarEvent {
   status: 'agendado' | 'em_andamento' | 'concluido' | 'cancelado'
 }
 
+interface Filters {
+  status: string[]
+  type: string[]
+  priority: string[]
+  dateFrom: string
+  dateTo: string
+}
+
+// Componente DatePicker personalizado
+interface DatePickerProps {
+  value: string
+  onChange: (date: string) => void
+  placeholder?: string
+  id?: string
+}
+
+function DatePicker({ value, onChange, placeholder = "Selecione uma data", id }: DatePickerProps) {
+  const [open, setOpen] = useState(false)
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
+    value ? new Date(value) : undefined
+  )
+
+  // Sincronizar estado interno com valor externo
+  useEffect(() => {
+    if (value) {
+      setSelectedDate(new Date(value))
+    } else {
+      setSelectedDate(undefined)
+    }
+  }, [value])
+
+  const handleDateSelect = (date: Date | undefined) => {
+    if (date) {
+      setSelectedDate(date)
+      // Converter para formato ISO (YYYY-MM-DD) para compatibilidade
+      const isoDate = date.toISOString().split('T')[0]
+      onChange(isoDate)
+    } else {
+      setSelectedDate(undefined)
+      onChange('')
+    }
+    setOpen(false)
+  }
+
+  const formatDateToBrazilian = (date: Date) => {
+    return date.toLocaleDateString('pt-BR')
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          variant="outline"
+          className="w-full justify-start text-left font-normal"
+        >
+          <CalendarIcon className="mr-2 h-4 w-4" />
+          {selectedDate ? formatDateToBrazilian(selectedDate) : placeholder}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={selectedDate}
+          onSelect={handleDateSelect}
+          initialFocus
+        />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export default function CalendarioAgendamentosPage() {
   const router = useRouter()
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
+  const [filteredEvents, setFilteredEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
+  
+  // Estados para filtros
+  const [showFiltersModal, setShowFiltersModal] = useState(false)
+  const [filters, setFilters] = useState<Filters>({
+    status: [],
+    type: [],
+    priority: [],
+    dateFrom: '',
+    dateTo: ''
+  })
+  const [hasActiveFilters, setHasActiveFilters] = useState(false)
 
   // Fetch real data from API
   useEffect(() => {
@@ -118,6 +221,252 @@ export default function CalendarioAgendamentosPage() {
     fetchSchedules()
   }, [])
 
+  // Função para aplicar filtros
+  const applyFilters = (eventsToFilter: CalendarEvent[]) => {
+    let filtered = [...eventsToFilter]
+
+    // Filtro por status
+    if (filters.status.length > 0) {
+      filtered = filtered.filter(event => filters.status.includes(event.status))
+    }
+
+    // Filtro por tipo
+    if (filters.type.length > 0) {
+      filtered = filtered.filter(event => filters.type.includes(event.type))
+    }
+
+    // Filtro por prioridade
+    if (filters.priority.length > 0) {
+      filtered = filtered.filter(event => filters.priority.includes(event.priority))
+    }
+
+    // Filtro por data
+    if (filters.dateFrom) {
+      const fromDate = new Date(filters.dateFrom)
+      filtered = filtered.filter(event => event.date >= fromDate)
+    }
+
+    if (filters.dateTo) {
+      const toDate = new Date(filters.dateTo)
+      toDate.setHours(23, 59, 59, 999) // Incluir todo o dia
+      filtered = filtered.filter(event => event.date <= toDate)
+    }
+
+    return filtered
+  }
+
+  // useEffect para aplicar filtros quando events ou filters mudarem
+  useEffect(() => {
+    const filtered = applyFilters(events)
+    setFilteredEvents(filtered)
+    
+    // Verificar se há filtros ativos
+    const hasFilters = filters.status.length > 0 || 
+                      filters.type.length > 0 || 
+                      filters.priority.length > 0 || 
+                      filters.dateFrom !== '' || 
+                      filters.dateTo !== ''
+    setHasActiveFilters(hasFilters)
+  }, [events, filters])
+
+  // Função para limpar filtros
+  const clearFilters = () => {
+    setFilters({
+      status: [],
+      type: [],
+      priority: [],
+      dateFrom: '',
+      dateTo: ''
+    })
+  }
+
+  // Função para sanitizar texto removendo caracteres especiais
+  const sanitizeText = (text: string | null | undefined): string => {
+    if (!text) return 'N/A'
+    return text.toString()
+      .replace(/[^\w\s\-\.\,\:\(\)]/g, '') // Remove caracteres especiais
+      .trim()
+      .substring(0, 50) // Limita o tamanho
+  }
+
+  // Função para validar e formatar data
+  const formatSafeDate = (date: Date | null | undefined): string => {
+    if (!date || !(date instanceof Date) || isNaN(date.getTime())) {
+      return 'Data inválida'
+    }
+    try {
+      return date.toLocaleDateString('pt-BR')
+    } catch (error) {
+      return 'Data inválida'
+    }
+  }
+
+  // Função para exportar dados em PDF
+  const exportData = () => {
+    try {
+      const dataToExport = hasActiveFilters ? filteredEvents : events
+      
+      if (!dataToExport || dataToExport.length === 0) {
+        alert('Não há dados para exportar.')
+        return
+      }
+
+      // Validar dados antes de processar
+      const validEvents = dataToExport.filter(event => {
+        return event && 
+               event.date && 
+               event.date instanceof Date && 
+               !isNaN(event.date.getTime())
+      })
+
+      if (validEvents.length === 0) {
+        alert('Não há dados válidos para exportar.')
+        return
+      }
+
+      // Criar novo documento PDF
+      const doc = new jsPDF()
+      
+      // Configurações de cores
+      const primaryColor = [139, 69, 19] // Marrom corporativo
+      const secondaryColor = [245, 245, 245] // Cinza claro
+      const textColor = [51, 51, 51] // Cinza escuro
+      
+      // Cabeçalho do documento
+      doc.setFillColor(...primaryColor)
+      doc.rect(0, 0, 210, 40, 'F')
+      
+      // Título principal
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(20)
+      doc.setFont('helvetica', 'bold')
+      doc.text('SISTEMA DE MANUTENÇÃO', 105, 15, { align: 'center' })
+      
+      doc.setFontSize(16)
+      doc.text('Relatório de Agendamentos', 105, 25, { align: 'center' })
+      
+      doc.setFontSize(12)
+      doc.setFont('helvetica', 'normal')
+      doc.text('Calendário de Manutenção', 105, 32, { align: 'center' })
+      
+      // Informações do relatório
+      doc.setTextColor(...textColor)
+      doc.setFontSize(10)
+      const currentDate = new Date()
+      const reportDate = formatSafeDate(currentDate)
+      const reportTime = currentDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      
+      doc.text(`Data de geração: ${reportDate} às ${reportTime}`, 20, 50)
+      doc.text(`Total de agendamentos: ${validEvents.length}`, 20, 57)
+      
+      // Mostrar filtros ativos se houver
+      let yPosition = 64
+      if (hasActiveFilters) {
+        doc.setFont('helvetica', 'bold')
+        doc.text('Filtros aplicados:', 20, yPosition)
+        doc.setFont('helvetica', 'normal')
+        yPosition += 7
+        
+        if (filters.status.length > 0) {
+          doc.text(`• Status: ${filters.status.join(', ')}`, 25, yPosition)
+          yPosition += 5
+        }
+        if (filters.type.length > 0) {
+          doc.text(`• Tipo: ${filters.type.join(', ')}`, 25, yPosition)
+          yPosition += 5
+        }
+        if (filters.priority.length > 0) {
+          doc.text(`• Prioridade: ${filters.priority.join(', ')}`, 25, yPosition)
+          yPosition += 5
+        }
+        if (filters.dateFrom || filters.dateTo) {
+          const dateFrom = filters.dateFrom ? formatSafeDate(new Date(filters.dateFrom)) : 'Início'
+          const dateTo = filters.dateTo ? formatSafeDate(new Date(filters.dateTo)) : 'Fim'
+          doc.text(`• Período: ${dateFrom} até ${dateTo}`, 25, yPosition)
+          yPosition += 5
+        }
+        yPosition += 5
+      }
+      
+      // Preparar dados para a tabela com sanitização
+      const tableData = validEvents.map(event => [
+        formatSafeDate(event.date),
+        sanitizeText(event.time || '08:00'),
+        sanitizeText(event.title),
+        sanitizeText(event.equipment),
+        event.type === 'preventiva' ? 'Preventiva' : 
+        event.type === 'corretiva' ? 'Corretiva' : 'Preditiva',
+        event.priority === 'alta' ? 'Alta' : 
+        event.priority === 'media' ? 'Média' : 'Baixa',
+        event.status === 'agendado' ? 'Agendado' :
+        event.status === 'em_andamento' ? 'Em Andamento' :
+        event.status === 'concluido' ? 'Concluído' : 'Cancelado',
+        sanitizeText(event.responsible || 'Não definido')
+      ])
+      
+      // Criar tabela com larguras ajustadas (total: ~180mm)
+      autoTable(doc, {
+        head: [['Data', 'Horário', 'Título', 'Equipamento', 'Tipo', 'Prioridade', 'Status', 'Responsável']],
+        body: tableData,
+        startY: yPosition + 5,
+        theme: 'striped',
+        headStyles: {
+          fillColor: primaryColor,
+          textColor: [255, 255, 255],
+          fontSize: 9,
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: textColor
+        },
+        alternateRowStyles: {
+          fillColor: secondaryColor
+        },
+        columnStyles: {
+          0: { cellWidth: 18, halign: 'center' }, // Data
+          1: { cellWidth: 15, halign: 'center' }, // Horário
+          2: { cellWidth: 30 }, // Título
+          3: { cellWidth: 25 }, // Equipamento
+          4: { cellWidth: 18, halign: 'center' }, // Tipo
+          5: { cellWidth: 18, halign: 'center' }, // Prioridade
+          6: { cellWidth: 20, halign: 'center' }, // Status
+          7: { cellWidth: 22 } // Responsável
+        },
+        margin: { left: 15, right: 15 },
+        didDrawPage: function (data: any) {
+          try {
+            // Rodapé simplificado
+            const pageHeight = doc.internal.pageSize.height
+            doc.setFontSize(8)
+            doc.setTextColor(128, 128, 128)
+            doc.text('Sistema de Gestão de Manutenção', 105, pageHeight - 15, { align: 'center' })
+            
+            // Numeração de páginas simples
+            const pageNumber = data.pageNumber || 1
+            doc.text(`Página ${pageNumber}`, 190, pageHeight - 10, { align: 'right' })
+          } catch (error) {
+            console.error('Erro no rodapé:', error)
+          }
+        }
+      })
+      
+      // Nome do arquivo com data e hora
+      const now = new Date()
+      const dateStr = now.toLocaleDateString('pt-BR').replace(/\//g, '')
+      const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }).replace(':', '')
+      const fileName = `agendamentos_calendario_${dateStr}_${timeStr}.pdf`
+      
+      // Salvar o PDF
+      doc.save(fileName)
+      
+    } catch (error) {
+      console.error('Erro ao gerar PDF:', error)
+      alert('Erro ao gerar o PDF. Tente novamente.')
+    }
+  }
+
   const getTypeColor = (type: string) => {
     switch (type) {
       case 'preventiva': return 'bg-blue-100 text-blue-800'
@@ -167,7 +516,8 @@ export default function CalendarioAgendamentosPage() {
   }
 
   const getEventsForDate = (date: Date) => {
-    return events.filter(event => 
+    const eventsToUse = hasActiveFilters ? filteredEvents : events
+    return eventsToUse.filter(event => 
       event.date.toDateString() === date.toDateString()
     )
   }
@@ -253,11 +603,170 @@ export default function CalendarioAgendamentosPage() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button variant="outline" className="flex items-center gap-2">
-                <Filter className="h-4 w-4" />
-                Filtros
-              </Button>
-              <Button variant="outline" className="flex items-center gap-2">
+              <Dialog open={showFiltersModal} onOpenChange={setShowFiltersModal}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="flex items-center gap-2">
+                    <Filter className="h-4 w-4" />
+                    Filtros
+                    {hasActiveFilters && (
+                      <Badge variant="secondary" className="ml-1 h-5 w-5 p-0 flex items-center justify-center text-xs">
+                        !
+                      </Badge>
+                    )}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[500px]">
+                  <DialogHeader>
+                    <DialogTitle>Filtros de Agendamentos</DialogTitle>
+                    <DialogDescription>
+                      Configure os filtros para visualizar agendamentos específicos
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    {/* Filtro por Status */}
+                    <div className="grid gap-2">
+                      <Label>Status</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { value: 'agendado', label: 'Agendado' },
+                          { value: 'em_andamento', label: 'Em Andamento' },
+                          { value: 'concluido', label: 'Concluído' },
+                          { value: 'cancelado', label: 'Cancelado' }
+                        ].map(status => (
+                          <label key={status.value} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={filters.status.includes(status.value)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    status: [...prev.status, status.value] 
+                                  }))
+                                } else {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    status: prev.status.filter(s => s !== status.value) 
+                                  }))
+                                }
+                              }}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm">{status.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Filtro por Tipo */}
+                    <div className="grid gap-2">
+                      <Label>Tipo de Manutenção</Label>
+                      <div className="grid grid-cols-1 gap-2">
+                        {[
+                          { value: 'preventiva', label: 'Preventiva' },
+                          { value: 'corretiva', label: 'Corretiva' },
+                          { value: 'preditiva', label: 'Preditiva' }
+                        ].map(type => (
+                          <label key={type.value} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={filters.type.includes(type.value)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    type: [...prev.type, type.value] 
+                                  }))
+                                } else {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    type: prev.type.filter(t => t !== type.value) 
+                                  }))
+                                }
+                              }}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm">{type.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Filtro por Prioridade */}
+                    <div className="grid gap-2">
+                      <Label>Prioridade</Label>
+                      <div className="grid grid-cols-1 gap-2">
+                        {[
+                          { value: 'alta', label: 'Alta' },
+                          { value: 'media', label: 'Média' },
+                          { value: 'baixa', label: 'Baixa' }
+                        ].map(priority => (
+                          <label key={priority.value} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={filters.priority.includes(priority.value)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    priority: [...prev.priority, priority.value] 
+                                  }))
+                                } else {
+                                  setFilters(prev => ({ 
+                                    ...prev, 
+                                    priority: prev.priority.filter(p => p !== priority.value) 
+                                  }))
+                                }
+                              }}
+                              className="rounded border-gray-300"
+                            />
+                            <span className="text-sm">{priority.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Filtro por Data */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="dateFrom">Data Inicial</Label>
+                        <DatePicker
+                          id="dateFrom"
+                          value={filters.dateFrom}
+                          onChange={(date) => setFilters(prev => ({ ...prev, dateFrom: date }))}
+                          placeholder="Selecione a data inicial"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="dateTo">Data Final</Label>
+                        <DatePicker
+                          id="dateTo"
+                          value={filters.dateTo}
+                          onChange={(date) => setFilters(prev => ({ ...prev, dateTo: date }))}
+                          placeholder="Selecione a data final"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Botões de ação */}
+                    <div className="flex justify-between pt-4">
+                      <Button variant="outline" onClick={clearFilters}>
+                        Limpar Filtros
+                      </Button>
+                      <Button onClick={() => setShowFiltersModal(false)}>
+                        Aplicar Filtros
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+              
+              <Button 
+                variant="outline" 
+                className="flex items-center gap-2"
+                onClick={exportData}
+                disabled={events.length === 0}
+              >
                 <Download className="h-4 w-4" />
                 Exportar
               </Button>
@@ -408,14 +917,21 @@ export default function CalendarioAgendamentosPage() {
             {/* Próximos Agendamentos */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">Próximos Agendamentos</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Próximos Agendamentos
+                  {hasActiveFilters && (
+                    <Badge variant="secondary" className="ml-2">
+                      Filtrado
+                    </Badge>
+                  )}
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                {events.slice(0, 5).length === 0 ? (
+                {(hasActiveFilters ? filteredEvents : events).slice(0, 5).length === 0 ? (
                   <p className="text-sm text-gray-500">Nenhum agendamento próximo</p>
                 ) : (
                   <div className="space-y-3">
-                    {events.slice(0, 5).map(event => (
+                    {(hasActiveFilters ? filteredEvents : events).slice(0, 5).map(event => (
                       <div key={event.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-gray-50">
                         <div className="flex-1">
                           <p className="text-sm font-medium">{event.title}</p>

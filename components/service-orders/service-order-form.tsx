@@ -9,6 +9,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Combobox } from '@/components/ui/combobox'
+import { SimpleEquipmentSelector } from '@/components/ui/simple-equipment-selector'
+import { SimpleCompanySelector } from '@/components/ui/simple-company-selector'
+import { SimpleUserSelector } from '@/components/ui/simple-user-selector'
 import { PrioritySelect } from '@/components/ui/priority-select'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -36,9 +39,9 @@ interface MaintenanceType {
 }
 
 export default function ServiceOrderForm({ onSave, onCancel }: ServiceOrderFormProps) {
+  console.log('🎯 [SERVICE-ORDER-FORM] Componente renderizado!')
   const router = useRouter()
   const [equipment, setEquipment] = useState<Equipment[]>([])
-  const [companies, setCompanies] = useState<Company[]>([])
   const [templates, setTemplates] = useState<ServiceTemplate[]>([])
   // Lista fixa de tipos de manutenção (igual à página de agendamentos)
   const maintenanceTypes: MaintenanceType[] = [
@@ -69,8 +72,8 @@ export default function ServiceOrderForm({ onSave, onCancel }: ServiceOrderFormP
 
   // Carregar dados iniciais
   useEffect(() => {
+    console.log('🚀 [SERVICE-ORDER-FORM] useEffect executado - carregando dados iniciais')
     loadEquipment()
-    loadCompanies()
     loadTemplates()
     loadUsers()
   }, [])
@@ -109,23 +112,7 @@ export default function ServiceOrderForm({ onSave, onCancel }: ServiceOrderFormP
     }
   }
 
-  const loadCompanies = async () => {
-    try {
-      console.log('🔄 Carregando empresas...')
-      const response = await fetch('/api/companies')
-      console.log('📡 Response status:', response.status)
-      const data = await response.json()
-      console.log('📊 Data received:', data)
-      if (data.success) {
-        console.log('✅ Empresas carregadas:', data.companies?.length || 0)
-        setCompanies(data.companies)
-      } else {
-        console.error('❌ Falha ao carregar empresas:', data.error)
-      }
-    } catch (error) {
-      console.error('❌ Erro ao carregar empresas:', error)
-    }
-  }
+
 
   const loadTemplates = async () => {
     try {
@@ -292,34 +279,20 @@ export default function ServiceOrderForm({ onSave, onCancel }: ServiceOrderFormP
             {/* Campo Empresa - Linha separada */}
             <div>
               <Label htmlFor="company">Empresa *</Label>
-              <Combobox
+              <SimpleCompanySelector
                 value={formData.companyId}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, companyId: value }))}
-                options={companies?.map((company) => ({
-                  value: company.id.toString(),
-                  label: `${company.name}${company.cnpj ? ` - ${company.cnpj}` : ''}`
-                })) || []}
                 placeholder="Selecione a empresa que vai prestar o serviço"
-                searchPlaceholder="Buscar por nome ou CNPJ..."
-                emptyText="Nenhuma empresa encontrada"
-                allowCustomValue={false}
               />
             </div>
 
             {/* Campo Equipamento */}
             <div>
               <Label htmlFor="equipment">Equipamento *</Label>
-              <Combobox
+              <SimpleEquipmentSelector
                 value={formData.equipmentId}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, equipmentId: value }))}
-                options={equipment?.map((eq) => ({
-                  value: eq.id.toString(),
-                  label: `${eq.name}${eq.patrimonio_number ? ` - ${eq.patrimonio_number}` : ''}`
-                })) || []}
                 placeholder="Selecione o equipamento"
-                searchPlaceholder="Buscar por nome ou patrimônio..."
-                emptyText="Nenhum equipamento encontrado"
-                allowCustomValue={false}
               />
             </div>
 
@@ -383,23 +356,12 @@ export default function ServiceOrderForm({ onSave, onCancel }: ServiceOrderFormP
 
               <div>
                 <Label htmlFor="responsibleUser">Responsável (opcional)</Label>
-                <Select
+                <SimpleUserSelector
                   value={formData.responsibleUserId}
                   onValueChange={(value) => 
                     setFormData(prev => ({ ...prev, responsibleUserId: value }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o responsável" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhum responsável</SelectItem>
-                    {users?.map((user) => (
-                      <SelectItem key={user.id} value={user.id.toString()}>
-                        {user.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Selecione o responsável"
+                />
               </div>
 
               <div>

@@ -60,13 +60,16 @@ export async function apiCall(endpoint: string, options: RequestInit = {}): Prom
   const response = await fetch(url, {
     ...options,
     headers,
-    credentials: 'include', // Include cookies for session authentication
+    // Temporarily disable credentials to debug redirect loop
+    // credentials: 'include', // Include cookies for session authentication
   })
 
   if (response.status === 401) {
-    await clearUserData()
+    // Temporarily disable auth clearing to debug redirect loop
+    console.log('401 response received, but not clearing user data to avoid redirect loop')
+    // await clearUserData()
     // Authentication removed - no redirect needed
-    return
+    // return
   }
 
   if (!response.ok) {

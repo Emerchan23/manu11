@@ -4,11 +4,12 @@ import { query } from '../../../../lib/database'
 // Endpoint temporário para testar sem o bug do NextRequest
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     console.log('🧪 TEST ROUTE - Iniciando teste de atualização...');
-    console.log('📊 ID do equipamento:', params.id);
+    console.log('📊 ID do equipamento:', id);
 
     // Método 1: Tentar com .text() primeiro
     let bodyData = {};
@@ -58,7 +59,7 @@ export async function PUT(
 
     // Verificar se o equipamento existe
     console.log('🔍 Verificando se equipamento existe...');
-    const existing = await query('SELECT id FROM equipment WHERE id = ?', [params.id]);
+    const existing = await query('SELECT id FROM equipment WHERE id = ?', [id]);
     if (existing.length === 0) {
       console.log('❌ Equipamento não encontrado');
       return NextResponse.json({
@@ -95,7 +96,7 @@ export async function PUT(
       observations || null,
       patrimonio_number || null,
       status || 'ativo',
-      params.id
+      id
     ];
     
     console.log('📊 Parâmetros do update:', updateParams);
@@ -107,7 +108,7 @@ export async function PUT(
     // Buscar o equipamento atualizado
     const updatedEquipment = await query(
       'SELECT * FROM equipment WHERE id = ?',
-      [params.id]
+      [id]
     );
 
     console.log('📊 Equipamento atualizado:', updatedEquipment[0]);

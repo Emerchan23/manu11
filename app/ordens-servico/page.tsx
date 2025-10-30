@@ -11,6 +11,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Combobox } from '@/components/ui/combobox'
+import { SimpleEquipmentSelector } from '@/components/ui/simple-equipment-selector'
+import { SimpleCompanySelector } from '@/components/ui/simple-company-selector'
+import { SimpleUserSelector } from '@/components/ui/simple-user-selector'
 import { PrioritySelect, PriorityFilterSelect } from '@/components/ui/priority-select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { 
@@ -847,7 +850,7 @@ export default function ServiceOrdersPage() {
                   <Label htmlFor="search">Buscar</Label>
                   <Input
                     id="search"
-                    placeholder="Número, equipamento, empresa..."
+                    placeholder="Patrimônio ou equipamento"
                     value={filters.search || ''}
                     onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
                   />
@@ -1230,44 +1233,28 @@ export default function ServiceOrdersPage() {
           <div className="space-y-4">
             {/* Equipamento e Empresa */}
             {/* Campo Equipamento - Linha separada */}
-            <div className="space-y-2 relative">
+            <div className="space-y-2">
               <Label htmlFor="edit-equipment">Equipamento</Label>
-              <div className="relative z-10">
-                <Combobox
-                  options={equipment && equipment.length > 0 ? equipment.map((eq) => ({
-                    value: eq.id.toString(),
-                    label: `${eq.name}${eq.patrimonio_number ? ` - ${eq.patrimonio_number}` : ''}${eq.sector_name ? ` (${eq.sector_name})` : ''}`
-                  })) : []}
-                  value={editFormData.equipment_id?.toString() || ''}
-                  onValueChange={(value) => setEditFormData(prev => ({ 
-                    ...prev, 
-                    equipment_id: parseInt(value) 
-                  }))}
-                  placeholder="Selecione o equipamento"
-                  searchPlaceholder="Buscar por nome ou patrimônio..."
-                  emptyText="Nenhum equipamento encontrado"
-                  allowCustomValue={false}
-                />
-              </div>
+              <SimpleEquipmentSelector
+                value={editFormData.equipment_id?.toString() || ''}
+                onValueChange={(value) => setEditFormData(prev => ({ 
+                  ...prev, 
+                  equipment_id: parseInt(value) 
+                }))}
+                placeholder="Selecione o equipamento"
+              />
             </div>
             
             {/* Campo Empresa - Linha separada */}
             <div className="space-y-2">
               <Label htmlFor="edit-company">Empresa</Label>
-              <Combobox
+              <SimpleCompanySelector
                 value={editFormData.company_id?.toString() || ''}
                 onValueChange={(value) => setEditFormData(prev => ({ 
                   ...prev, 
                   company_id: parseInt(value) 
                 }))}
-                options={companies && companies.length > 0 ? companies.map((company) => ({
-                  value: company.id.toString(),
-                  label: `${company.name}${company.cnpj ? ` - ${company.cnpj}` : ''}`
-                })) : []}
-                placeholder="Selecione a empresa"
-                searchPlaceholder="Buscar por nome ou CNPJ..."
-                emptyText="Nenhuma empresa encontrada"
-                allowCustomValue={false}
+                placeholder="Selecione a empresa que vai prestar o serviço"
               />
             </div>
 
@@ -1421,25 +1408,14 @@ export default function ServiceOrdersPage() {
             
             <div className="space-y-2">
               <Label htmlFor="edit-assigned">Responsável</Label>
-              <Select
+              <SimpleUserSelector
                 value={editFormData.assigned_to?.toString() || ''}
                 onValueChange={(value) => setEditFormData(prev => ({ 
                   ...prev, 
-                  assigned_to: value === 'none' ? undefined : parseInt(value) 
+                  assigned_to: value ? parseInt(value) : undefined 
                 }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o responsável" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="none">Nenhum responsável</SelectItem>
-                    {users.map((user) => (
-                      <SelectItem key={user.id} value={user.id.toString()}>
-                        {user.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-              </Select>
+                placeholder="Selecione o responsável"
+              />
             </div>
             
             <div className="space-y-2">
